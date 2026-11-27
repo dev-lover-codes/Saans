@@ -98,4 +98,13 @@ test.describe("Saans E2E", () => {
     await expect(firstCard).toHaveClass(/\bon\b/);
     await expect(page.locator(".cnum").first()).toHaveText("120");
   });
+
+  test("mobile viewport 360x740 has no horizontal scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(overflow).toBe(false);
+  });
 });
