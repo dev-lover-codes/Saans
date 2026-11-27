@@ -86,3 +86,43 @@ export const OpenAqLatestSchema = z.object({
     })
   ),
 });
+
+const WaqiValSchema = z.object({
+  v: z.number().finite(),
+});
+
+/** Upstream WAQI /feed/geo:lat;lon response schema. */
+export const WaqiFeedSchema = z.object({
+  status: z.literal("ok"),
+  data: z.object({
+    aqi: z.union([z.number().finite().min(0), z.string()]),
+    dominentpol: z.string().optional(),
+    city: z.object({
+      name: z.string().min(1),
+      url: z.string().optional(),
+    }),
+    iaqi: z
+      .object({
+        pm25: WaqiValSchema.optional(),
+        pm10: WaqiValSchema.optional(),
+        no2: WaqiValSchema.optional(),
+        o3: WaqiValSchema.optional(),
+      })
+      .optional(),
+    time: z
+      .object({
+        iso: z.string().optional(),
+        s: z.string().optional(),
+      })
+      .optional(),
+    attributions: z
+      .array(
+        z.object({
+          name: z.string().min(1),
+          url: z.string().min(1),
+        })
+      )
+      .optional(),
+  }),
+});
+

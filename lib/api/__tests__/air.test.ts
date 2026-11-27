@@ -3,6 +3,7 @@ import { GET, airRateLimiter } from "@/app/api/air/route";
 import { fetchApiNinjasAir } from "@/lib/api/apininjas";
 import { fetchGroundStation } from "@/lib/api/openaq";
 import { createRateLimiter } from "@/lib/api/rateLimit";
+import { fetchWaqiAir } from "@/lib/api/waqi";
 import { DataGapError, pickWindow24 } from "@/lib/api/window24";
 
 function makeTimesAndValues(count = 48, nullIndices: number[] = []) {
@@ -85,13 +86,16 @@ describe("optional enrichments (OpenAQ & API Ninjas)", () => {
   it("returns null immediately when keys are missing", async () => {
     delete process.env.OPENAQ_API_KEY;
     delete process.env.API_NINJAS_API_KEY;
+    delete process.env.WAQI_API_TOKEN;
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
     expect(await fetchApiNinjasAir(28.6, 77.2)).toBeNull();
+    expect(await fetchWaqiAir(28.6, 77.2)).toBeNull();
   });
 
   it("returns structured readings when keys are set and upstream succeeds", async () => {
     process.env.OPENAQ_API_KEY = "test-openaq";
     process.env.API_NINJAS_API_KEY = "test-ninjas";
+    process.env.WAQI_API_TOKEN = "test-waqi";
 
     vi.stubGlobal(
       "fetch",
@@ -130,6 +134,35 @@ describe("optional enrichments (OpenAQ & API Ninjas)", () => {
             { status: 200 }
           );
         }
+        if (url.includes("api.waqi.info/feed/geo:")) {
+          return new Response(
+            JSON.stringify({
+              status: "ok",
+              data: {
+                aqi: 160,
+                dominentpol: "pm25",
+                city: { name: "Major Dhyan Chand National Stadium, Delhi" },
+                iaqi: { pm25: { v: 160 }, pm10: { v: 112 } },
+                time: { iso: "2026-11-27T21:00:00+05:30" },
+                attributions: [
+                  {
+                    name: "Delhi Pollution Control Committee",
+                    url: "http://dpccairdata.com/",
+                  },
+                  {
+                    name: "World Air Quality Index Project",
+                    url: "https://waqi.info/",
+                  },
+                  {
+                    name: "Ignored unsafe url",
+                    url: "javascript:alert(1)",
+                  },
+                ],
+              },
+            }),
+            { status: 200 }
+          );
+        }
         return new Response("not found", { status: 404 });
       })
     );
@@ -146,17 +179,40 @@ describe("optional enrichments (OpenAQ & API Ninjas)", () => {
       o3: 41.2,
       source: "api-ninjas",
     });
+
+    const waqi = await fetchWaqiAir(28.6, 77.2);
+    expect(waqi).toEqual({
+      aqi: 160,
+      stationName: "Major Dhyan Chand National Stadium, Delhi",
+      pm25Aqi: 160,
+      pm10Aqi: 112,
+      dominantPollutant: "pm25",
+      updatedAt: "2026-11-27T21:00:00+05:30",
+      attributions: [
+        {
+          name: "Delhi Pollution Control Committee",
+          url: "http://dpccairdata.com/",
+        },
+        {
+          name: "World Air Quality Index Project",
+          url: "https://waqi.info/",
+        },
+      ],
+      source: "waqi",
+    });
   });
 
-  it("silently returns null if OpenAQ or API Ninjas throws or returns 500", async () => {
+  it("silently returns null if OpenAQ, API Ninjas, or WAQI throws or returns 500", async () => {
     process.env.OPENAQ_API_KEY = "test-openaq";
     process.env.API_NINJAS_API_KEY = "test-ninjas";
+    process.env.WAQI_API_TOKEN = "test-waqi";
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("error", { status: 500 }))
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
     expect(await fetchApiNinjasAir(28.6, 77.2)).toBeNull();
+    expect(await fetchWaqiAir(28.6, 77.2)).toBeNull();
   });
 });
 

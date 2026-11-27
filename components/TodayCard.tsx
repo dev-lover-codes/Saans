@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { GroundStationInfo, LiveAqiInfo } from "@/hooks/useAirData";
+import type {
+  GroundStationInfo,
+  LiveAqiInfo,
+  WaqiInfo,
+} from "@/hooks/useAirData";
 import { BANDS } from "@/lib/model/constants";
 import { bandFor, bestWindow, formatHourLabel } from "@/lib/model/windows";
 
@@ -13,6 +17,7 @@ interface TodayCardProps {
   readonly windowLength?: number;
   readonly groundStation?: GroundStationInfo;
   readonly liveAqi?: LiveAqiInfo;
+  readonly waqi?: WaqiInfo;
 }
 
 /**
@@ -27,6 +32,7 @@ export function TodayCard({
   windowLength = 2,
   groundStation,
   liveAqi,
+  waqi,
 }: TodayCardProps) {
   const [animateIn, setAnimateIn] = useState(false);
 
@@ -120,8 +126,32 @@ export function TodayCard({
         </span>
       </div>
 
-      {(liveAqi || groundStation) && (
+      {(waqi || liveAqi || groundStation) && (
         <div className="live-extras">
+          {waqi && (
+            <span>
+              WAQI Station ({waqi.stationName}): AQI {waqi.aqi}
+              {waqi.pm25Aqi !== null ? ` · PM2.5 AQI ${waqi.pm25Aqi}` : ""}
+              {waqi.attributions.length > 0 && (
+                <>
+                  {" · "}
+                  {waqi.attributions.map((attr, idx) => (
+                    <span key={attr.url}>
+                      {idx > 0 ? ", " : ""}
+                      <a
+                        href={attr.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ textDecoration: "underline", color: "#ffc58a" }}
+                      >
+                        {attr.name}
+                      </a>
+                    </span>
+                  ))}
+                </>
+              )}
+            </span>
+          )}
           {liveAqi && (
             <span>
               Live AQI now (API Ninjas): {liveAqi.overallAqi}

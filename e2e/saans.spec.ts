@@ -6,35 +6,63 @@ const MOCK_DELHI_PM24 = [
   110, 130, 145, 165, 180, 195, 200, 190, 175, 165, 155, 150,
 ];
 
+const SAMPLE_LIKE_PM24 = [
+  118, 126, 140, 152, 160, 158, 150, 138, 120, 104, 92, 84,
+  80, 78, 86, 104, 128, 150, 172, 188, 180, 160, 142, 128,
+];
+
 test.describe("Saans E2E", () => {
-  test("searches Delhi with mocked /api/air and updates Live status and Window Oracle", async ({
-    page,
-  }) => {
+  test.beforeEach(async ({ page }) => {
     await page.route("**/api/air**", async (route) => {
+      const url = route.request().url();
+      const isJaipur = url.includes("city=Jaipur");
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          place: "Delhi",
+          place: isJaipur ? "Jaipur" : "Delhi",
           country: "India",
           lat: 28.65,
           lon: 77.23,
           startHour: 0,
-          pm24: MOCK_DELHI_PM24,
+          pm24: isJaipur ? MOCK_DELHI_PM24 : SAMPLE_LIKE_PM24,
           source: "open-meteo",
           fetchedAt: "2026-11-27T00:00:00.000Z",
+          waqi: {
+            aqi: 160,
+            stationName: "Major Dhyan Chand National Stadium, Delhi",
+            pm25Aqi: 160,
+            pm10Aqi: 112,
+            dominantPollutant: "pm25",
+            updatedAt: "2026-11-27T21:00:00+05:30",
+            attributions: [
+              {
+                name: "World Air Quality Index Project",
+                url: "https://waqi.info/",
+              },
+            ],
+            source: "waqi",
+          },
         }),
       });
     });
+  });
 
+  test("pre-selects Delhi and updates Live status, WAQI station, and Window Oracle on search", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const initialOracle = await page.locator("#oBig").textContent();
-
-    await page.getByLabel("City name").fill("Delhi");
-    await page.getByRole("button", { name: "Build my budget" }).click();
-
+    await expect(page.getByLabel("City name")).toHaveValue("Delhi");
     await expect(page.locator("#sSrc")).toHaveText("Live");
     await expect(page.locator("#sPlace")).toHaveText("Delhi, India");
+    await expect(page.locator(".live-extras")).toContainText("AQI 160");
+
+    const initialOracle = await page.locator("#oBig").textContent();
+
+    await page.getByLabel("City name").fill("Jaipur");
+    await page.getByRole("button", { name: "Build my budget" }).click();
+
+    await expect(page.locator("#sPlace")).toHaveText("Jaipur, India");
     await expect(page.locator("#oBig")).not.toHaveText(initialOracle ?? "");
   });
 

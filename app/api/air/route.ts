@@ -12,6 +12,7 @@ import {
   createRateLimiter,
   getClientIp,
 } from "@/lib/api/rateLimit";
+import { fetchWaqiAir } from "@/lib/api/waqi";
 import { DataGapError, pickWindow24 } from "@/lib/api/window24";
 import { CityQuerySchema } from "@/lib/schemas/openmeteo";
 
@@ -50,11 +51,13 @@ export async function GET(request: Request): Promise<NextResponse> {
   try {
     const geo = await geocodeCity(cityParsed.data);
 
-    const [airResult, groundResult, ninjasResult] = await Promise.allSettled([
-      fetchPm25(geo.latitude, geo.longitude),
-      fetchGroundStation(geo.latitude, geo.longitude),
-      fetchApiNinjasAir(geo.latitude, geo.longitude),
-    ]);
+    const [airResult, groundResult, ninjasResult, waqiResult] =
+      await Promise.allSettled([
+        fetchPm25(geo.latitude, geo.longitude),
+        fetchGroundStation(geo.latitude, geo.longitude),
+        fetchApiNinjasAir(geo.latitude, geo.longitude),
+        fetchWaqiAir(geo.latitude, geo.longitude),
+      ]);
 
     if (airResult.status === "rejected") {
       throw airResult.reason;
@@ -71,6 +74,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       groundResult.status === "fulfilled" ? groundResult.value : null;
     const liveAqi =
       ninjasResult.status === "fulfilled" ? ninjasResult.value : null;
+    const waqi = waqiResult.status === "fulfilled" ? waqiResult.value : null;
 
     return NextResponse.json(
       {
@@ -84,11 +88,14 @@ export async function GET(request: Request): Promise<NextResponse> {
         fetchedAt: new Date().toISOString(),
         ...(groundStation ? { groundStation } : {}),
         ...(liveAqi ? { liveAqi } : {}),
+        ...(waqi ? { waqi } : {}),
       },
       {
         status: 200,
         headers: {
-          "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
+          "Cache-Control": waqi
+            ? "private, no-store"
+            : "public, s-maxage=900, stale-while-revalidate=3600",
         },
       }
     );

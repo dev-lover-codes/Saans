@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SAMPLE_PM24 } from "@/lib/model/constants";
 import type { HouseholdType } from "@/lib/schemas/domain";
 import { loadPrefs, savePrefs } from "@/lib/storage";
@@ -20,6 +20,17 @@ export interface GroundStationInfo {
   readonly name: string;
 }
 
+export interface WaqiInfo {
+  readonly aqi: number;
+  readonly stationName: string;
+  readonly pm25Aqi: number | null;
+  readonly pm10Aqi: number | null;
+  readonly dominantPollutant: string | null;
+  readonly updatedAt: string | null;
+  readonly attributions: readonly { readonly name: string; readonly url: string }[];
+  readonly source: "waqi";
+}
+
 export interface AirState {
   readonly pm24: readonly number[];
   readonly startHour: number;
@@ -30,6 +41,7 @@ export interface AirState {
   readonly statusWarn: boolean;
   readonly groundStation?: GroundStationInfo;
   readonly liveAqi?: LiveAqiInfo;
+  readonly waqi?: WaqiInfo;
 }
 
 function skyTargetForPm(pm24: readonly number[]): number {
@@ -41,8 +53,9 @@ function skyTargetForPm(pm24: readonly number[]): number {
 }
 
 export function useAirData(onSkyTarget: (k: number) => void) {
-  const [cityInput, setCityInput] = useState<string>("");
+  const [cityInput, setCityInput] = useState<string>("Delhi");
   const [household, setHouseholdState] = useState<HouseholdType>("default");
+  const didInitRef = useRef(false);
   const [air, setAir] = useState<AirState>({
     pm24: SAMPLE_PM24,
     startHour: 0,
@@ -52,21 +65,6 @@ export function useAirData(onSkyTarget: (k: number) => void) {
     statusMessage: "Showing labelled sample data until you pick a city.",
     statusWarn: false,
   });
-
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      const prefs = loadPrefs();
-      setHouseholdState(prefs.household);
-      if (prefs.city) {
-        setCityInput(prefs.city);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const setHousehold = useCallback(
     (next: HouseholdType) => {
@@ -132,6 +130,7 @@ export function useAirData(onSkyTarget: (k: number) => void) {
           pm24: number[];
           groundStation?: GroundStationInfo;
           liveAqi?: LiveAqiInfo;
+          waqi?: WaqiInfo;
         };
 
         const displayPlace = data.country
@@ -151,6 +150,7 @@ export function useAirData(onSkyTarget: (k: number) => void) {
           statusWarn: false,
           groundStation: data.groundStation,
           liveAqi: data.liveAqi,
+          waqi: data.waqi,
         });
       } catch {
         setAir((prev) => ({
@@ -164,6 +164,18 @@ export function useAirData(onSkyTarget: (k: number) => void) {
     },
     [household, onSkyTarget]
   );
+
+  useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
+    queueMicrotask(() => {
+      const prefs = loadPrefs();
+      const initialCity = prefs.city ?? "Delhi";
+      setHouseholdState(prefs.household);
+      setCityInput(initialCity);
+      void searchCity(initialCity);
+    });
+  }, [searchCity]);
 
   return {
     cityInput,

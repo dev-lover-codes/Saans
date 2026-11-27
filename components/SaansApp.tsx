@@ -124,6 +124,7 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
                 windowLength={windowLength}
                 groundStation={air.groundStation}
                 liveAqi={air.liveAqi}
+                waqi={air.waqi}
               />
               <WindowOracle
                 pm24={air.pm24}
