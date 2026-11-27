@@ -1,4 +1,16 @@
+import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+const idxChromium =
+  "/nix/store/ja1wmdwplgyl52x7jd0d7p0gnpxkcsvq-chromium-131.0.6778.204/bin/chromium";
+const nixFontsConf = "/nix/store/5ak7ryw7wlpf95wqk72xsqlwf7pnvh37-fonts.conf";
+const executablePath =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (!process.env.CI && fs.existsSync(idxChromium) ? idxChromium : undefined);
+const fontConfigEnv =
+  !process.env.CI && fs.existsSync(nixFontsConf)
+    ? { FONTCONFIG_FILE: nixFontsConf }
+    : undefined;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -9,6 +21,22 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",
+    ...(executablePath
+      ? {
+          launchOptions: {
+            executablePath,
+            args: [
+              "--no-sandbox",
+              "--disable-setuid-sandbox",
+              "--disable-dev-shm-usage",
+              "--disable-gpu",
+            ],
+            ...(fontConfigEnv
+              ? { env: { ...process.env, ...fontConfigEnv } }
+              : {}),
+          },
+        }
+      : {}),
   },
   projects: [
     {
