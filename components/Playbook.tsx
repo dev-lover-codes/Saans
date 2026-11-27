@@ -1,0 +1,60 @@
+import {
+  impactForSwap,
+  PLAYBOOK_TIPS,
+  type PlaybookTip,
+} from "@/lib/content/tips";
+import type { SwapResult } from "@/lib/schemas/domain";
+
+interface PlaybookProps {
+  readonly swaps: readonly SwapResult[];
+}
+
+const GROUPS: readonly PlaybookTip["group"][] = [
+  "Indoor air",
+  "Daily routine",
+  "Sustainable swaps",
+];
+
+/**
+ * Practical free-first indoor hacks, daily routines, and low-emission swaps,
+ * each tagged with a model-derived small / medium / large impact indicator.
+ */
+export function Playbook({ swaps }: PlaybookProps) {
+  return (
+    <section className="playbook" id="playbook" aria-labelledby="playH">
+      <div className="wrap">
+        <div className="head rv">
+          <p className="eyebrow">04 · Home &amp; street playbook</p>
+          <h2 id="playH">Practical hacks and cleaner habits.</h2>
+          <p className="lede">
+            Free steps come first. Each card shows whether its linked swap has a
+            small, medium, or large effect in today&apos;s air.
+          </p>
+        </div>
+
+        <div className="pgrid">
+          {GROUPS.map((groupName) => (
+            <div key={groupName} className="pgroup rv">
+              <h3>{groupName}</h3>
+              {PLAYBOOK_TIPS.filter((t) => t.group === groupName).map((tip) => {
+                const tier = impactForSwap(swaps, tip.relatedSwap);
+                return (
+                  <article key={tip.id} className="ptip">
+                    <div className="ptip-head">
+                      <h4>{tip.title}</h4>
+                      <span className="chip">{tier} impact</span>
+                    </div>
+                    <p>{tip.detail}</p>
+                    {tip.safetyNote && (
+                      <p className="ptip-safety">{tip.safetyNote}</p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

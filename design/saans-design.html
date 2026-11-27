@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saans — Your Breath Budget for smoggy days</title>
+<meta name="description" content="Saans turns the air-quality forecast into a daily breath budget for your family, and shows exactly how much each small choice saves.">
+<style>
+:root{
+  --paper:#f4efe6; --paper2:#ebe4d6; --ink:#1d1a16; --muted:#5b5348;
+  --rust:#9a4417; --rust-soft:#c8662a; --smog:#d9a566; --clear:#7fa6c9;
+  --glass:rgba(22,18,14,.62); --line:rgba(29,26,22,.18);
+  --k:0; /* 0 = clear air, 1 = heavy smog (set by JS) */
+  --serif:Georgia,"Times New Roman",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+:focus-visible{outline:3px solid var(--rust);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--rust);font-weight:700}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.05;letter-spacing:-.02em}
+h2{font-size:clamp(34px,5vw,60px)}
+.lede{color:var(--muted);font-size:clamp(16px,1.6vw,19px);max-width:56ch}
+.blueprint{position:absolute;inset:0;pointer-events:none;z-index:1}
+.blueprint i{position:absolute;background:var(--line)}
+.blueprint .v1{left:8%;top:0;bottom:0;width:1px}.blueprint .v2{right:8%;top:0;bottom:0;width:1px}
+.blueprint .h1{top:92px;left:0;right:0;height:1px}
+
+/* NAV */
+header.nav{position:fixed;top:0;left:0;right:0;z-index:50;padding:14px 24px;display:flex;justify-content:center}
+.nav-in{display:flex;align-items:center;gap:6px;background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 8px 6px 18px;color:#f6efe4;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.logo{font-family:var(--serif);font-size:22px;text-decoration:none;margin-right:14px;display:flex;align-items:center;gap:8px}
+.logo svg{width:20px;height:20px}
+.nav-in button.nv,.nav-in a.nv{background:none;border:0;color:inherit;font:inherit;font-size:14px;padding:9px 14px;border-radius:999px;cursor:pointer;text-decoration:none}
+.nav-in .nv:hover,.nav-in .nv[aria-expanded=true]{background:rgba(255,255,255,.14)}
+.nav-in .cta{background:#f6efe4;color:var(--ink);margin-left:6px}
+.nav-in .cta:hover{background:#fff}
+.morph{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:10px;min-width:300px;opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s,height .3s cubic-bezier(.3,.8,.3,1);overflow:hidden}
+.morph.on{opacity:1;visibility:visible}
+.morph a{display:block;color:#f6efe4;text-decoration:none;padding:12px 14px;border-radius:12px;font-size:14px}
+.morph a:hover,.morph a:focus-visible{background:rgba(255,255,255,.12)}
+.morph a b{display:block;font-weight:600}.morph a span{opacity:.75;font-size:13px}
+@media(max-width:640px){.nav-in .nv.hide-sm{display:none}}
+
+/* HERO */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;background:linear-gradient(180deg,#e9eef3 0%,#f4efe6 60%);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,color-mix(in oklab,#cfe0ee,#b88a55 calc(var(--k)*100%)) 0%,color-mix(in oklab,#eef2f4,#6e5039 calc(var(--k)*100%)) 100%)}
+#fog{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block}
+.skyline{position:absolute;left:0;right:0;bottom:0;height:34%;z-index:2;opacity:.9}
+.hero-body{position:relative;z-index:5;width:100%;padding:130px 24px 56px;color:#fff}
+.hero .eyebrow{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.hero h1{font-size:clamp(46px,9vw,128px);margin:14px 0 18px;text-shadow:0 2px 30px rgba(0,0,0,.35);max-width:11ch}
+.hero h1 .ch{display:inline-block;opacity:0;transform:translateX(-18px);animation:chin .5s ease forwards}
+@keyframes chin{to{opacity:1;transform:none}}
+.dock.fadein2{opacity:0;animation:fin 1s ease .8s forwards}
+.dock{background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:20px;max-width:640px;box-shadow:0 20px 50px rgba(0,0,0,.25);color:#f6efe4}
+.dock p.cap{font-size:15px;margin-bottom:14px;color:#f6efe4}
+.toggle{display:inline-flex;background:rgba(255,255,255,.12);border-radius:999px;padding:4px;margin-bottom:14px}
+.toggle button{background:none;border:0;color:#f6efe4;font:inherit;font-size:14px;padding:8px 18px;border-radius:999px;cursor:pointer}
+.toggle button[aria-pressed=true]{background:#f6efe4;color:var(--ink);font-weight:600}
+.cityform{display:flex;gap:8px;flex-wrap:wrap}
+.cityform input{flex:1 1 200px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:14px;padding:13px 16px;font:inherit;font-size:16px}
+.cityform input::placeholder{color:rgba(246,239,228,.7)}
+.btn{background:var(--rust-soft);color:#1a0e05;border:0;border-radius:14px;padding:13px 22px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{background:#e08040;transform:translateY(-1px)}
+.btn:disabled{opacity:.6;cursor:wait}
+.status{margin-top:12px;font-size:14px;min-height:1.4em;color:#f6efe4}
+.status.warn{color:#ffd9a8}
+
+
+.sun{position:absolute;z-index:1;width:clamp(90px,16vw,200px);aspect-ratio:1;border-radius:50%;right:12%;top:26%;background:radial-gradient(circle,#fff6dc 0,#ffd9a0 45%,rgba(255,200,130,0) 72%);filter:blur(1px);opacity:calc(.35 + var(--sk,0)*.65);transform:translateY(calc((1 - var(--sk,0))*50px));pointer-events:none}
+.haze{position:absolute;z-index:3;left:-10%;right:-10%;height:34%;bottom:12%;background:radial-gradient(60% 100% at 30% 100%,rgba(190,140,80,.55),transparent 70%),radial-gradient(50% 100% at 75% 100%,rgba(150,105,60,.5),transparent 70%);opacity:calc(1 - var(--sk,0));filter:blur(14px);animation:drift 22s ease-in-out infinite alternate;pointer-events:none}
+.haze.b{bottom:30%;height:28%;animation-duration:30s;animation-direction:alternate-reverse;opacity:calc((1 - var(--sk,0))*.7)}
+@keyframes drift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+.birds{position:absolute;z-index:3;top:20%;left:0;width:100%;height:12%;opacity:calc(var(--sk,0));pointer-events:none}
+.birds path{fill:none;stroke:#1d1a16;stroke-width:2;stroke-linecap:round}
+
+
+/* Real city layer (photo-style skyline with transparent sky) */
+.city{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.city .cw{position:absolute;inset:0;animation:cityrise 2.4s cubic-bezier(.2,.65,.3,1) .3s both}
+.city img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:translateY(24%);
+  filter:sepia(calc(.2 + var(--k)*.5)) saturate(calc(1.1 - var(--k)*.4)) brightness(calc(1.08 - var(--k)*.18)) contrast(1.03)}
+.city .haze2{position:absolute;left:0;right:0;bottom:0;top:42%;background:linear-gradient(180deg,rgba(214,160,96,0) 0%,rgba(214,160,96,.5) 45%,rgba(96,66,42,.78) 100%);opacity:calc(.1 + var(--k)*.6)}
+.story-win .city img{transform:translateY(20%);filter:sepia(calc(.75 - var(--sk,0)*.6)) saturate(calc(.7 + var(--sk,0)*.55)) brightness(calc(.92 + var(--sk,0)*.14)) contrast(1.03)}
+.story-win .city .haze2{top:30%;opacity:calc(1 - var(--sk,0)*.9)}
+@media(max-width:700px){.hero .city img{transform:none;object-position:72% 100%}.hero .city .haze2{top:20%}.hero h1{text-shadow:0 2px 24px rgba(0,0,0,.6)}}
+@keyframes cityrise{from{transform:translateY(9%);opacity:0}to{transform:none;opacity:1}}
+/* VEX-style liquid glass edge */
+.dock,.scard{position:relative}
+.dock::before,.nav-in::before,.scard::before,.story-title::before,.morph::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.1) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.1) 80%,rgba(255,255,255,.3) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.dock,.nav-in,.scard,.story-title,.morph{box-shadow:inset 0 1px 1px rgba(255,255,255,.12),0 20px 50px rgba(0,0,0,.22)}
+.fadein{opacity:0;animation:fin 1s ease forwards}
+@keyframes fin{to{opacity:1}}
+.hero-grid{display:grid;gap:22px;align-items:end}
+@media(min-width:1024px){.hero-grid{grid-template-columns:1fr auto}}
+.tag{display:none;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:12px 24px;font-size:clamp(18px,1.8vw,26px);font-weight:300;color:#f6efe4;position:relative;margin-bottom:6px}
+@media(min-width:1024px){.tag{display:block}}
+
+/* SECTIONS */
+section{position:relative;padding:110px 0}
+.today{background:var(--paper)}
+.head{display:grid;gap:14px;margin-bottom:46px}
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:stretch}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{background:linear-gradient(160deg,#2a2119,#17120d);color:#f6efe4;border-radius:28px;padding:28px;position:relative;overflow:hidden;box-shadow:0 24px 60px rgba(40,25,10,.25)}
+.card::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(200,102,42,.55),transparent 70%);filter:blur(10px);pointer-events:none}
+.statrow{display:flex;gap:30px;flex-wrap:wrap;margin-bottom:18px;position:relative;z-index:1}
+.stat b{display:block;font-family:var(--serif);font-size:44px;font-weight:400;line-height:1}
+.stat span{font-size:13px;opacity:.8}
+.chart{display:flex;align-items:flex-end;gap:4px;height:190px;position:relative;z-index:1;padding-top:10px}
+.bar{flex:1;border-radius:6px 6px 2px 2px;min-height:4px;transform-origin:bottom;transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.8,.2,1);position:relative}
+.chart.in .bar{transform:scaleY(1)}
+.bar.best{outline:2px solid #fff;outline-offset:2px}
+.axis{display:flex;gap:4px;margin-top:6px;font-size:11px;opacity:.75;position:relative;z-index:1}
+.axis span{flex:1;text-align:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:14px;position:relative;z-index:1;opacity:.9}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+details.tbl{margin-top:14px;position:relative;z-index:1;font-size:13px}
+details.tbl summary{cursor:pointer;opacity:.9}
+details.tbl table{width:100%;border-collapse:collapse;margin-top:8px}
+details.tbl th,details.tbl td{border-bottom:1px solid rgba(255,255,255,.15);padding:4px 6px;text-align:left}
+.oracle{background:var(--paper2);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:16px;border:1px solid var(--line)}
+.oracle h3{font-size:30px}
+.oracle .big{font-family:var(--serif);font-size:clamp(40px,5vw,64px);color:var(--rust);line-height:1}
+.oracle label{font-size:14px;color:var(--muted)}
+.oracle select,.oracle input[type=range]{width:100%}
+.oracle select{padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit}
+.note{font-size:13px;color:var(--muted)}
+.chip{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--rust);font-weight:700}
+
+/* HOW accordion */
+.how{background:var(--paper2)}
+.acc{border-top:1px solid var(--line)}
+.acc-row{border-bottom:1px solid var(--line)}
+.acc-btn{width:100%;display:flex;align-items:center;gap:24px;background:none;border:0;font:inherit;text-align:left;padding:22px 0;cursor:pointer;color:var(--ink)}
+.acc-num{font-family:var(--serif);font-size:clamp(44px,8vw,96px);line-height:1;color:var(--rust);min-width:1.6ch;transition:transform .35s}
+.acc-t{font-family:var(--serif);font-size:clamp(22px,3vw,34px)}
+.acc-row.open .acc-num{transform:translateX(8px)}
+.acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.3,.8,.3,1)}
+.acc-row.open .acc-panel{grid-template-rows:1fr}
+.acc-panel>div{overflow:hidden}
+.acc-panel p{padding:0 0 26px calc(1.6ch + 24px);color:var(--muted);max-width:70ch;font-size:17px}
+@media(max-width:640px){.acc-panel p{padding-left:0}}
+
+/* STORY (sticky) */
+.story{background:#17120d;color:#f6efe4;padding:0}
+.story-track{height:420vh;position:relative}
+.story-stick{position:sticky;top:0;height:100svh;display:flex;align-items:center;overflow:hidden}
+.story-win{position:relative;width:min(1100px,92vw);margin:0 auto;height:min(640px,82svh);border-radius:28px;overflow:hidden;background:linear-gradient(180deg,color-mix(in oklab,#cfa66a,#7fa6c9 calc(var(--sk,0)*100%)),color-mix(in oklab,#5a4030,#c9d9e6 calc(var(--sk,0)*100%)))}
+.story-win .skyline{height:48%;opacity:.95}
+.story-title{position:absolute;right:auto;left:24px;top:24px;z-index:4;max-width:560px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:18px 22px}
+.story-title h2{font-size:clamp(24px,3.6vw,42px);color:#fff;margin-top:6px}
+.story-title .eyebrow{color:#fff}
+.story-cards{position:absolute;right:24px;bottom:24px;left:24px;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:800px){.story-win{height:88svh}.story-cards{grid-template-columns:1fr 1fr;gap:8px;left:12px;right:12px;bottom:12px}.scard{padding:10px}.scard h4{font-size:15px}.scard .sv{font-size:22px}.scard p{display:none}.story-title{left:12px;right:12px;top:12px;max-width:none;padding:12px 14px}.story-title h2{font-size:22px}}
+.scard{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:16px;transform:translateY(40px);opacity:0;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.scard.on{transform:none;opacity:1}
+.scard h4{font-family:var(--serif);font-weight:400;font-size:19px;margin-bottom:6px}
+.scard .sv{font-family:var(--serif);font-size:34px;color:#ffc58a;line-height:1}
+.scard p{font-size:12.5px;opacity:.85;margin-top:6px}
+.progress{position:absolute;left:0;bottom:0;height:4px;background:var(--rust-soft);width:0;z-index:6}
+
+/* BENEFITS */
+.benefits{background:var(--paper)}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:900px){.bgrid{grid-template-columns:1fr}}
+.bcard{border-radius:26px;padding:30px;background:#1b1612;color:#f6efe4;position:relative;overflow:hidden;min-height:260px}
+.bcard::before{content:"";position:absolute;width:200px;height:200px;border-radius:50%;filter:blur(46px);opacity:.6;right:-50px;bottom:-60px;background:var(--b,#c8662a)}
+.bcard h3{font-size:28px;margin-bottom:12px;position:relative}
+.bcard p{position:relative;color:#e7dccb;font-size:15.5px}
+
+/* COLONY */
+.colony{background:var(--paper2);text-align:center}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:40px}
+@media(max-width:700px){.cgrid{grid-template-columns:1fr}}
+.cnum{font-family:var(--serif);font-size:clamp(48px,7vw,92px);color:var(--rust);line-height:1}
+.cgrid span{font-size:14px;color:var(--muted)}
+
+/* CTA */
+.final{background:#17120d;color:#f6efe4;text-align:center;overflow:hidden}
+.final h2{max-width:14ch;margin:14px auto 22px}
+.final .lede{margin:0 auto 30px;color:#d9cdbb}
+#motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.final .wrap{position:relative;z-index:2}
+.btn.big{padding:16px 30px;font-size:17px;text-decoration:none;display:inline-block}
+
+footer{background:#0f0c09;color:#cdbfa9;padding:50px 0 40px;font-size:14px}
+.fgrid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:34px}
+@media(max-width:800px){.fgrid{grid-template-columns:1fr}}
+footer h5{color:#f6efe4;font-size:14px;margin-bottom:10px;letter-spacing:.08em;text-transform:uppercase}
+footer li{list-style:none;margin-bottom:6px}
+footer a{color:#ffc58a}
+.ring{width:54px;height:54px;margin-bottom:12px}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .rv{opacity:1;transform:none}.scard{opacity:1;transform:none}.bar{transform:scaleY(1)}
+  .hero h1 .ch{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="nav" role="banner">
+  <nav class="nav-in" aria-label="Main">
+    <a class="logo" href="#top" aria-label="Saans home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h8"/></svg>Saans
+    </a>
+    <button class="nv" id="menuBtn" aria-expanded="false" aria-controls="morph">Explore</button>
+    <a class="nv hide-sm" href="#today">Today</a>
+    <a class="nv hide-sm" href="#how">How it works</a>
+    <a class="nv cta" href="#top-form">Check my city</a>
+    <div class="morph" id="morph" role="region" aria-label="Explore Saans">
+      <a href="#today"><b>Today's air</b><span>Hour-by-hour PM2.5 and your best window</span></a>
+      <a href="#how"><b>The Breath Budget</b><span>How the numbers are worked out</span></a>
+      <a href="#story"><b>Small swaps</b><span>What each choice saves you</span></a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+<!-- HERO -->
+<section class="hero" id="top" aria-labelledby="h1" style="padding:0">
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <div class="city" aria-hidden="true"><div class="cw"><img alt="" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85&w=2000" srcset="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85&w=1200 1200w, https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85&w=2000 2000w" sizes="100vw" width="2000" height="1131"></div><i class="haze2"></i></div>
+  <div class="blueprint" aria-hidden="true"><i class="v1"></i><i class="v2"></i><i class="h1"></i></div>
+  <div class="wrap hero-body">
+    <div class="hero-grid"><div>
+    <p class="eyebrow">Urban air quality assistant</p>
+    <h1 id="h1" aria-label="Breathe on a budget">Breathe on a budget</h1>
+    <div class="dock fadein2" id="top-form">
+      <p class="cap">Saans reads your city's air forecast and turns it into a daily <strong>Breath Budget</strong> — then shows what each small choice really saves.</p>
+      <div class="toggle" role="group" aria-label="Preview the sky">
+        <button type="button" id="tClear" aria-pressed="false">Clear day</button>
+        <button type="button" id="tSmog" aria-pressed="true">Smog day</button>
+      </div>
+      <form class="cityform" id="cityForm" autocomplete="off">
+        <label for="city" class="sr" style="position:absolute;left:-9999px">City name</label>
+        <input id="city" name="city" type="text" placeholder="Type your city, e.g. Delhi" maxlength="60" required>
+        <button class="btn" id="goBtn" type="submit">Build my budget</button>
+      </form>
+      <p class="status" id="status" role="status" aria-live="polite">Showing labelled sample data until you pick a city.</p>
+    </div>
+    </div><p class="tag fadein" style="animation-delay:1.4s" aria-hidden="true">Read. Count. Swap.</p></div>
+  </div>
+</section>
+
+<!-- TODAY -->
+<section class="today" id="today" aria-labelledby="todayH">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">01 · Today</p>
+      <h2 id="todayH">The next 24 hours, in <em>your</em> city.</h2>
+      <p class="lede">Each bar is one hour of PM2.5 (tiny dust that goes deep into lungs). The white outline marks your best window to go outside.</p>
+    </div>
+    <div class="grid2">
+      <div class="card rv">
+        <div class="statrow">
+          <div class="stat"><b id="sNow">—</b><span>PM2.5 now (µg/m³)</span></div>
+          <div class="stat"><b id="sAvg">—</b><span>24h average</span></div>
+          <div class="stat"><b id="sSrc" style="font-size:20px;padding-top:12px">Sample</b><span id="sPlace">Sample city</span></div>
+        </div>
+        <div class="chart" id="chart" role="img" aria-label="Bar chart of hourly PM2.5 for the next 24 hours. A table with the same values follows."></div>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:#8fc3a0"></i>Good ≤ 30</span><span><i style="background:#e0c35a"></i>Fair 31–60</span><span><i style="background:#e08a3c"></i>Poor 61–120</span><span><i style="background:#b8402a"></i>Severe &gt; 120</span>
+        </div>
+        <details class="tbl"><summary>Show the same data as a table</summary>
+          <table><caption class="sr" style="position:absolute;left:-9999px">Hourly PM2.5</caption><thead><tr><th scope="col">Hour</th><th scope="col">PM2.5 µg/m³</th></tr></thead><tbody id="tbody"></tbody></table>
+        </details>
+      </div>
+      <div class="oracle rv">
+        <span class="chip" id="oChip">Window Oracle</span>
+        <h3>Your best time outside</h3>
+        <div class="big" id="oBig">—</div>
+        <p id="oText" class="lede" style="font-size:16px">Pick a city to find it.</p>
+        <label for="oLen">How long do you need outside?</label>
+        <select id="oLen"><option value="1">1 hour (walk, errand)</option><option value="2" selected>2 hours (school run + play)</option><option value="3">3 hours (market, outing)</option></select>
+        <p class="note">Estimates only. Not medical advice. People with asthma, heart or lung conditions should follow their doctor's advice.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="how" id="how" aria-labelledby="howH">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">02 · How it works</p><h2 id="howH">Four steps. No black box.</h2>
+    <p class="lede">The numbers come from a plain formula you can read. The AI only explains; it never invents a number.</p></div>
+    <div class="acc rv" id="acc">
+      <div class="acc-row open"><button class="acc-btn" aria-expanded="true" aria-controls="p1" id="b1"><span class="acc-num">01</span><span class="acc-t">Read the air</span></button><div class="acc-panel" id="p1" role="region" aria-labelledby="b1"><div><p>We fetch the hourly PM2.5 forecast for your city from Open-Meteo's free air-quality service. No account, no tracking.</p></div></div></div>
+      <div class="acc-row"><button class="acc-btn" aria-expanded="false" aria-controls="p2" id="b2"><span class="acc-num">02</span><span class="acc-t">Count what you breathe</span></button><div class="acc-panel" id="p2" role="region" aria-labelledby="b2"><div><p>Dose = air quality × how fast you breathe × hours × how much outdoor air gets inside. Walking breathes about twice as much as resting, so timing matters.</p></div></div></div>
+      <div class="acc-row"><button class="acc-btn" aria-expanded="false" aria-controls="p3" id="b3"><span class="acc-num">03</span><span class="acc-t">Test one swap at a time</span></button><div class="acc-panel" id="p3" role="region" aria-labelledby="b3"><div><p>Move the walk to a cleaner hour, shut windows at the peak, run a purifier, or wear a fitted mask. Each swap is compared with your normal day on its own, so savings are never double counted.</p></div></div></div>
+      <div class="acc-row"><button class="acc-btn" aria-expanded="false" aria-controls="p4" id="b4"><span class="acc-num">04</span><span class="acc-t">Explain it simply</span></button><div class="acc-panel" id="p4" role="region" aria-labelledby="b4"><div><p>An AI writes a short, kind explanation for your family. It uses placeholders, and our server fills in the real numbers. If the AI is down, a built-in text is used instead.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- STORY -->
+<section class="story" id="story" aria-labelledby="storyH">
+  <div class="story-track" id="track">
+    <div class="story-stick">
+      <div class="story-win" id="swin">
+        <div class="sun" aria-hidden="true"></div>
+        <div class="haze" aria-hidden="true"></div><div class="haze b" aria-hidden="true"></div>
+        <svg class="birds" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M40 20q8-10 16 0q8-10 16 0"/><path d="M150 10q6-8 12 0q6-8 12 0"/><path d="M290 24q7-9 14 0q7-9 14 0"/></svg>
+        <div class="city" aria-hidden="true"><div class="cw"><img alt="" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85&w=2000" srcset="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85&w=1200 1200w, https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85&w=2000 2000w" sizes="100vw" width="2000" height="1131"></div><i class="haze2"></i></div>
+        <div class="story-title"><p class="eyebrow">03 · Small swaps</p><h2 id="storyH">Four small swaps. The biggest saves <span id="stSave">—</span> µg a day.</h2></div>
+        <div class="story-cards" id="scards"></div>
+        <div class="progress" id="prog"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section class="benefits" aria-labelledby="benH">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">04 · Why families use it</p><h2 id="benH">Made for real homes.</h2></div>
+    <div class="bgrid">
+      <article class="bcard rv" style="--b:#c8662a"><h3>Honest numbers</h3><p>Every saving shows a range (±25%) and the assumptions behind it. If we are unsure, we say so.</p></article>
+      <article class="bcard rv" style="--b:#5f8fb4"><h3>Fits your day</h3><p>School run, market trip, evening walk. Tell Saans your routine and it plans around the cleanest hours.</p></article>
+      <article class="bcard rv" style="--b:#8a9f5a"><h3>Low-cost first</h3><p>Closing a window at the right hour is free. Saans shows free swaps before anything you need to buy.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- COLONY -->
+<section class="colony" aria-labelledby="colH">
+  <div class="wrap">
+    <p class="eyebrow">05 · Together</p>
+    <h2 id="colH" class="rv">A neighbourhood breathes as one.</h2>
+    <p class="lede rv" style="margin:14px auto 0">Illustrative targets for a school or housing society using Saans. These are goals, not measured results.</p>
+    <div class="cgrid">
+      <div class="rv"><div class="cnum" data-to="120" data-suf="">0</div><span>families in a sample society</span></div>
+      <div class="rv"><div class="cnum" data-to="30" data-suf="%">0</div><span>goal: fewer peak-hour outdoor minutes</span></div>
+      <div class="rv"><div class="cnum" data-to="4" data-suf="">0</div><span>free swaps shown first</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="final" aria-labelledby="ctaH">
+  <canvas id="motes" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="eyebrow" style="color:#ffc58a">Start today</p>
+    <h2 id="ctaH">Plan tomorrow's breath tonight.</h2>
+    <p class="lede">Takes ten seconds. No sign-up. Your city stays on your device.</p>
+    <a class="btn big" href="#top-form">Build my budget</a>
+  </div>
+</section>
+</main>
+
+<footer role="contentinfo">
+  <div class="wrap fgrid">
+    <div>
+      <svg class="ring" viewBox="0 0 54 54" fill="none" stroke="#ffc58a" stroke-width="2" aria-hidden="true"><circle cx="27" cy="27" r="22"/><circle cx="27" cy="27" r="14" stroke-dasharray="4 5"/><circle cx="27" cy="27" r="5" fill="#ffc58a"/></svg>
+      <p><strong style="color:#f6efe4;font-family:Georgia,serif;font-size:20px">Saans</strong><br>Your Breath Budget for smoggy days.</p>
+      <p style="margin-top:12px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0). Free for non-commercial use.</p>
+    </div>
+    <div>
+      <h5>Assumptions</h5>
+      <ul>
+        <li>Breathing: rest 0.5, walking 1.0 m³/h ⚠️ to verify</li>
+        <li>Indoor share of outdoor PM2.5: open 0.9, closed 0.6, purifier 0.3 ⚠️</li>
+        <li>Fitted N95 mask lets in about 20% ⚠️</li>
+        <li>All savings carry a ±25% range</li>
+      </ul>
+    </div>
+    <div>
+      <h5>Please note</h5>
+      <p>Saans is an education tool, not a medical device. It does not diagnose or treat anything. If someone has trouble breathing, call a doctor or local emergency number.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+(function(){
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function(id){return document.getElementById(id)};
+
+  /* ---------- Constants (all ⚠️ UNVERIFIED, shown in footer) ---------- */
+  var RATE_REST = 0.5, RATE_WALK = 1.0;          // m3 per hour
+  var RATIO_OPEN = 0.9, RATIO_CLOSED = 0.6, RATIO_PURIFIER = 0.3;
+  var MASK_LEAK = 0.2, RANGE = 0.25;
+
+  /* ---------- Sample data (clearly labelled) ---------- */
+  var SAMPLE = [118,126,140,152,160,158,150,138,120,104,92,84,80,78,86,104,128,150,172,188,180,160,142,128];
+  var state = {pm:SAMPLE.slice(), startHour:0, source:"Sample", place:"Sample city (not live)"};
+
+  /* ---------- Helpers ---------- */
+  function band(v){ return v<=30?"#8fc3a0":v<=60?"#e0c35a":v<=120?"#e08a3c":"#b8402a"; }
+  function avg(a){ var s=0; for(var i=0;i<a.length;i++) s+=a[i]; return a.length? s/a.length : 0; }
+  function hrLabel(h){ h=((h%24)+24)%24; var ap=h>=12?"pm":"am"; var x=h%12; if(x===0)x=12; return x+ap; }
+
+  /* ---------- Dose engine ---------- */
+  function dose(pm, rate, hours, ratio){ return pm*rate*hours*ratio; }
+  function dayDose(plan){
+    var pm = plan.pm, t = 0;
+    // commute hour & evening outing outdoors, rest indoors
+    t += dose(pm[plan.am], RATE_WALK, 1, plan.maskAm?MASK_LEAK:1);
+    t += dose(pm[plan.pmH], RATE_WALK, 1, plan.maskPm?MASK_LEAK:1);
+    for(var h=0; h<24; h++){
+      if(h===plan.am || h===plan.pmH) continue;
+      var peak = (h>=plan.peakFrom && h<plan.peakTo);
+      var ratio = plan.purifier? RATIO_PURIFIER : (plan.closePeak && peak? RATIO_CLOSED : RATIO_OPEN);
+      t += dose(pm[h], RATE_REST, 1, ratio);
+    }
+    return t;
+  }
+  function baselinePlan(pm){
+    return {pm:pm, am:8, pmH:17, peakFrom:0, peakTo:0, closePeak:false, purifier:false, maskAm:false, maskPm:false};
+  }
+  function peakHours(pm){ // worst 4 consecutive hours
+    var best=0, bi=0; for(var i=0;i<=20;i++){ var s=pm[i]+pm[i+1]+pm[i+2]+pm[i+3]; if(s>best){best=s;bi=i;} } return bi;
+  }
+  function bestWindow(pm, len){
+    var best=Infinity, bi=0; for(var i=0;i<=24-len;i++){ var s=0; for(var j=0;j<len;j++) s+=pm[i+j]; if(s<best){best=s;bi=i;} } return {start:bi, mean:best/len};
+  }
+  function computeSwaps(pm){
+    var base = baselinePlan(pm), b = dayDose(base), pk = peakHours(pm), out = [];
+    var w = bestWindow(pm, 1), p;
+    p = baselinePlan(pm); p.pmH = w.start; out.push({t:"Shift the walk", d:"Move your evening outing to "+hrLabel(w.start)+", the cleanest hour.", v:b-dayDose(p)});
+    p = baselinePlan(pm); p.closePeak=true; p.peakFrom=pk; p.peakTo=pk+4; out.push({t:"Close up at the peak", d:"Keep windows shut "+hrLabel(pk)+"–"+hrLabel(pk+4)+".", v:b-dayDose(p)});
+    p = baselinePlan(pm); p.purifier=true; out.push({t:"Run a purifier", d:"Indoor air cleaner all day (≈ lowers indoor share).", v:b-dayDose(p)});
+    p = baselinePlan(pm); p.maskAm=true; p.maskPm=true; out.push({t:"Fitted mask outside", d:"Well-fitted N95-type mask for the two outdoor trips.", v:b-dayDose(p)});
+    return {base:b, swaps:out};
+  }
+  function fmtRange(v){ var lo=Math.max(0,Math.round(v*(1-RANGE))), hi=Math.round(v*(1+RANGE)); return lo+"–"+hi; }
+
+  /* ---------- Render ---------- */
+  function render(){
+    var pm = state.pm;
+    // chart
+    var chart = $("chart"), axis = $("axis"), tb = $("tbody");
+    chart.className = "chart"; chart.textContent = ""; axis.textContent = ""; tb.textContent = "";
+    var max = Math.max.apply(null, pm) || 1, w1 = bestWindow(pm, 1).start;
+    pm.forEach(function(v,i){
+      var b = document.createElement("div"); b.className = "bar"+(i===w1?" best":"");
+      b.style.height = Math.max(4,(v/max)*100)+"%"; b.style.background = band(v); b.style.transitionDelay = (i*18)+"ms";
+      b.title = hrLabel(state.startHour+i)+": "+Math.round(v)+" µg/m³"; chart.appendChild(b);
+      var s = document.createElement("span"); s.textContent = (i%3===0)? hrLabel(state.startHour+i):""; axis.appendChild(s);
+      var tr = document.createElement("tr"), a = document.createElement("td"), c = document.createElement("td");
+      a.textContent = hrLabel(state.startHour+i); c.textContent = Math.round(v); tr.appendChild(a); tr.appendChild(c); tb.appendChild(tr);
+    });
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ chart.classList.add("in"); }); });
+    $("sNow").textContent = Math.round(pm[0]); $("sAvg").textContent = Math.round(avg(pm));
+    $("sSrc").textContent = state.source; $("sPlace").textContent = state.place;
+    // oracle
+    var len = parseInt($("oLen").value,10) || 2, o = bestWindow(pm, len);
+    $("oBig").textContent = hrLabel(state.startHour+o.start)+" – "+hrLabel(state.startHour+o.start+len);
+    var wrst = Math.max.apply(null, pm.slice(0,24));
+    $("oText").textContent = "Average PM2.5 in that window is about "+Math.round(o.mean)+" µg/m³, compared with a day-peak of "+Math.round(wrst)+".";
+    // story cards
+    var res = computeSwaps(pm), wrap = $("scards"); wrap.textContent = "";
+    var top = res.swaps.reduce(function(a,s){return Math.max(a,s.v);},0);
+    res.swaps.forEach(function(s,i){
+      var c = document.createElement("div"); c.className = "scard"; c.setAttribute("data-i", i);
+      var h = document.createElement("h4"); h.textContent = s.t;
+      var v = document.createElement("div"); v.className = "sv"; v.textContent = "−"+fmtRange(Math.max(0,s.v));
+      var u = document.createElement("div"); u.style.cssText = "font-size:11px;opacity:.8"; u.textContent = "µg of PM2.5 breathed, per day (±25%)";
+      var p = document.createElement("p"); p.textContent = s.d;
+      [h,v,u,p].forEach(function(n){c.appendChild(n)}); wrap.appendChild(c);
+    });
+    $("stSave").textContent = fmtRange(Math.max(0,top));
+    updateStory();
+  }
+
+  /* ---------- Live data ---------- */
+  function setStatus(msg, warn){ var s=$("status"); s.textContent = msg; s.className = "status"+(warn?" warn":""); }
+  function fetchJSON(url){
+    var ctl = new AbortController(), t = setTimeout(function(){ctl.abort()}, 9000);
+    return fetch(url,{signal:ctl.signal}).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
+  }
+  $("cityForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("city").value.trim().slice(0,60); if(!name) return;
+    var btn = $("goBtn"); btn.disabled = true; setStatus("Looking up "+name+"…");
+    fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(name)+"&count=1&language=en&format=json")
+    .then(function(g){
+      if(!g.results || !g.results.length) throw new Error("nocity");
+      var r = g.results[0], lat = Number(r.latitude), lon = Number(r.longitude);
+      if(!isFinite(lat) || !isFinite(lon)) throw new Error("bad");
+      return fetchJSON("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+lat+"&longitude="+lon+"&hourly=pm2_5&forecast_days=2&timezone=auto")
+        .then(function(a){ return {r:r,a:a}; });
+    }).then(function(x){
+      var times = x.a.hourly.time, vals = x.a.hourly.pm2_5, nowIso = x.a.hourly.time[0], now = new Date();
+      var idx = 0; // find the first hour >= current local hour (API returns local time strings)
+      var cur = now.getTime();
+      for(var i=0;i<times.length;i++){ if(new Date(times[i]).getTime() >= cur - 3600000){ idx = i; break; } }
+      var slice = vals.slice(idx, idx+24).map(function(v){ return (typeof v==="number" && isFinite(v))? v : null; });
+      if(slice.length<24 || slice.indexOf(null)>-1){ // fill small gaps with neighbour average
+        for(var k=0;k<slice.length;k++){ if(slice[k]===null) slice[k] = (slice[k-1]!=null?slice[k-1]:(slice[k+1]!=null?slice[k+1]:0)); }
+      }
+      if(slice.length<24) throw new Error("short");
+      state.pm = slice; state.startHour = new Date(times[idx]).getHours();
+      state.source = "Live"; state.place = x.r.name+(x.r.country?", "+x.r.country:"");
+      var m = avg(slice); setSky(m>=90?1:m>=45?.6:m>=25?.3:0, true);
+      render(); setStatus("Live forecast for "+state.place+". Scroll down to see your budget.");
+    }).catch(function(err){
+      var msg = err && err.message==="nocity" ? "We could not find that city. Check the spelling." : "Live data is not reachable right now. Showing labelled sample data instead.";
+      setStatus(msg, true);
+    }).then(function(){ btn.disabled = false; });
+  });
+  $("oLen").addEventListener("change", render);
+
+  /* ---------- Sky / fog (single clock) ---------- */
+  var K = 1, Kt = 1, root = document.documentElement;
+  function setSky(v, fromData){
+    Kt = v; $("tClear").setAttribute("aria-pressed", v<.5?"true":"false"); $("tSmog").setAttribute("aria-pressed", v>=.5?"true":"false");
+    if(reduce){ K = Kt; root.style.setProperty("--k", K); requestAnimationFrame(frame); }
+  }
+  $("tClear").addEventListener("click", function(){ setSky(0); });
+  $("tSmog").addEventListener("click", function(){ setSky(1); });
+
+  var cv = $("fog"), gl = null, prog, uK, uT, uR;
+  try{ gl = cv.getContext("webgl2", {premultipliedAlpha:true, antialias:false, alpha:true}); }catch(e){ gl = null; }
+  if(gl){
+    var vs = "#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
+    var fs = "#version 300 es\nprecision mediump float;in vec2 uv;out vec4 o;uniform float T,K;uniform vec2 R;"+
+    "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}"+
+    "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}"+
+    "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p*=2.02;a*=.5;}return s;}"+
+    "void main(){vec2 q=uv*vec2(R.x/R.y,1.)*2.2;float d=fb(q+vec2(T*.03,T*.01));float e=fb(q*1.3-vec2(T*.02,0.));"+
+    "float low=smoothstep(.62,1.04,uv.y+(d-.5)*.34);float xx=uv.x+(e-.5)*.28;float side=(1.-smoothstep(0.,.2,xx))+smoothstep(.8,1.,xx);"+
+    "float wisps=fb(q*.8+vec2(T*.015,2.))*(1.-smoothstep(.6,.86,uv.y))*.18;"+
+    "float D=mix(.35,1.,K);float a=clamp((low+side+wisps)*mix(.5,1.,K)*D,0.,1.);"+
+    "vec3 dayA=vec3(.97,.97,1.),dayB=vec3(.80,.86,.93);vec3 sA=vec3(.95,.84,.66),sB=vec3(.55,.40,.30);"+
+    "vec3 c=mix(mix(dayA,dayB,d),mix(sA,sB,d),K);o=vec4(c*a,a);}";
+    function sh(t,s){var x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)){throw new Error(gl.getShaderInfoLog(x));}return x;}
+    try{
+      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER,vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(prog);
+      if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+      gl.useProgram(prog);
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(prog,"p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      uK = gl.getUniformLocation(prog,"K"); uT = gl.getUniformLocation(prog,"T"); uR = gl.getUniformLocation(prog,"R");
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }catch(err){ gl = null; }
+  }
+  function sizeFog(){ var s = Math.min(window.devicePixelRatio||1, 1.5)*.5; cv.width = Math.max(2, Math.floor(cv.clientWidth*s)); cv.height = Math.max(2, Math.floor(cv.clientHeight*s)); if(gl) gl.viewport(0,0,cv.width,cv.height); }
+  sizeFog(); window.addEventListener("resize", sizeFog);
+  var heroVisible = true;
+  if("IntersectionObserver" in window){ new IntersectionObserver(function(es){ heroVisible = es[0].isIntersecting; }, {threshold:0}).observe($("top")); }
+  var t0 = performance.now();
+  function frame(now){
+    K += (Kt-K)*(reduce?1:.045); root.style.setProperty("--k", K.toFixed(3));
+    if(!document.hidden && heroVisible){
+      if(gl){ gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(uK,K); gl.uniform1f(uT,reduce?4:(now-t0)/1000); gl.uniform2f(uR,cv.width,cv.height); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+    }
+    mote(now);
+    if(!reduce || Math.abs(Kt-K)>.001) requestAnimationFrame(frame);
+  }
+  if(!gl){ cv.style.background = "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--k)*.5)), transparent 70%)"; }
+
+  /* ---------- Motes (CTA) ---------- */
+  var mc = $("motes"), mx = mc.getContext("2d"), motes = [], ctaVis = false;
+  function sizeM(){ mc.width = mc.clientWidth; mc.height = mc.clientHeight; motes = []; var n = reduce?0:50; for(var i=0;i<n;i++) motes.push({x:Math.random()*mc.width,y:Math.random()*mc.height,r:Math.random()*2+.6,v:Math.random()*.4+.15}); }
+  sizeM(); window.addEventListener("resize", sizeM);
+  if("IntersectionObserver" in window){ new IntersectionObserver(function(es){ ctaVis = es[0].isIntersecting; }, {threshold:0}).observe(mc); }
+  function mote(){
+    if(!ctaVis) return; mx.clearRect(0,0,mc.width,mc.height); mx.fillStyle = "rgba(255,197,138,.55)";
+    motes.forEach(function(m){ m.y += m.v; if(m.y>mc.height){ m.y = -4; m.x = Math.random()*mc.width; } mx.beginPath(); mx.arc(m.x,m.y,m.r,0,6.283); mx.fill(); });
+  }
+
+  /* ---------- Heading, nav, accordion ---------- */
+  (function(){
+    var h = $("h1"), txt = h.getAttribute("aria-label"), i = 0; h.textContent = "";
+    var wrapA = document.createElement("span"); wrapA.setAttribute("aria-hidden","true");
+    txt.split(" ").forEach(function(word, wi, arr){
+      var w = document.createElement("span"); w.style.whiteSpace = "nowrap"; w.style.display = "inline-block";
+      word.split("").forEach(function(c){ var s = document.createElement("span"); s.className="ch"; s.textContent=c; s.style.animationDelay = (reduce?0:(i*30+200))+"ms"; i++; w.appendChild(s); });
+      wrapA.appendChild(w); if(wi<arr.length-1){ wrapA.appendChild(document.createTextNode(" ")); }
+    });
+    h.appendChild(wrapA);
+  })();
+  var menuBtn = $("menuBtn"), morph = $("morph");
+  function menu(open){ menuBtn.setAttribute("aria-expanded", open?"true":"false"); morph.classList.toggle("on", open); }
+  menuBtn.addEventListener("click", function(){ menu(menuBtn.getAttribute("aria-expanded")!=="true"); });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ menu(false); menuBtn.focus(); } });
+  document.addEventListener("click", function(e){ if(!e.target.closest(".nav-in")) menu(false); });
+  morph.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", function(){ menu(false); }); });
+
+  document.querySelectorAll(".acc-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      var row = b.parentElement, open = !row.classList.contains("open");
+      document.querySelectorAll(".acc-row").forEach(function(r){ r.classList.remove("open"); r.querySelector(".acc-btn").setAttribute("aria-expanded","false"); });
+      if(open){ row.classList.add("open"); b.setAttribute("aria-expanded","true"); }
+    });
+  });
+
+  /* ---------- Story scroll ---------- */
+  var track = $("track");
+  function updateStory(){
+    var r = track.getBoundingClientRect(), total = track.offsetHeight - window.innerHeight;
+    var p = Math.min(1, Math.max(0, -r.top/(total||1)));
+    $("prog").style.width = (p*100)+"%";
+    root.style.setProperty("--sk", Math.min(1, Math.max(0,(p-.1)/.7)).toFixed(3));
+    var cards = document.querySelectorAll(".scard");
+    cards.forEach(function(c,i){ c.classList.toggle("on", p > .12 + i*.18); });
+  }
+  window.addEventListener("scroll", function(){ requestAnimationFrame(updateStory); }, {passive:true});
+
+  /* ---------- Reveal + counters ---------- */
+  var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); var c = e.target.querySelector(".cnum"); if(c) count(c); } });
+  }, {threshold:.15}) : null;
+  document.querySelectorAll(".rv").forEach(function(el){ if(io) io.observe(el); else el.classList.add("in"); });
+  function count(el){
+    var to = Number(el.getAttribute("data-to")), suf = el.getAttribute("data-suf")||"";
+    if(reduce){ el.textContent = to+suf; return; }
+    var s = performance.now(); (function step(t){ var k = Math.min(1,(t-s)/1400), e = 1-Math.pow(1-k,3); el.textContent = Math.round(to*e)+suf; if(k<1) requestAnimationFrame(step); })(s);
+  }
+
+
+  /* ---------- Go ---------- */
+  render(); updateStory(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

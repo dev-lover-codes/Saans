@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+interface CounterSpec {
+  readonly target: number;
+  readonly suffix: string;
+  readonly label: string;
+}
+
+const COUNTERS: readonly CounterSpec[] = [
+  { target: 120, suffix: "", label: "families in a sample society" },
+  {
+    target: 30,
+    suffix: "%",
+    label: "goal: fewer peak-hour outdoor minutes",
+  },
+  { target: 4, suffix: "", label: "free swaps shown first" },
+];
+
+/** Community targets section with IntersectionObserver animated counters. */
+export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [values, setValues] = useState<number[]>(() =>
+    COUNTERS.map(() => 0)
+  );
+  const displayedValues = reducedMotion
+    ? COUNTERS.map((c) => c.target)
+    : values;
+
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      const id = window.requestAnimationFrame(() =>
+        setValues(COUNTERS.map((c) => c.target))
+      );
+      return () => window.cancelAnimationFrame(id);
+    }
+
+    let triggered = false;
+    let rafId = 0;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !triggered) {
+          triggered = true;
+          observer.disconnect();
+          const start = performance.now();
+          const step = (now: number) => {
+            const k = Math.min(1, (now - start) / 1400);
+            const eased = 1 - Math.pow(1 - k, 3);
+            setValues(COUNTERS.map((c) => Math.round(c.target * eased)));
+            if (k < 1) rafId = window.requestAnimationFrame(step);
+          };
+          rafId = window.requestAnimationFrame(step);
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [reducedMotion]);
+
+  return (
+    <section className="colony" ref={sectionRef} aria-labelledby="colH">
+      <div className="wrap">
+        <p className="eyebrow">06 · Together</p>
+        <h2 id="colH" className="rv">
+          A neighbourhood breathes as one.
+        </h2>
+        <p className="lede rv" style={{ margin: "14px auto 0" }}>
+          Illustrative goals for a school or housing society using Saans. These
+          are illustrative goals, not measured results.
+        </p>
+
+        <div className="cgrid">
+          {COUNTERS.map((c, idx) => (
+            <div key={c.label} className="rv">
+              <div className="cnum">
+                {displayedValues[idx] ?? 0}
+                {c.suffix}
+              </div>
+              <span>{c.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
