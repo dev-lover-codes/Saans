@@ -10,6 +10,7 @@ interface TodayCardProps {
   readonly startHour: number;
   readonly source: "Sample" | "Live";
   readonly place: string;
+  readonly windowLength?: number;
   readonly groundStation?: GroundStationInfo;
   readonly liveAqi?: LiveAqiInfo;
 }
@@ -23,6 +24,7 @@ export function TodayCard({
   startHour,
   source,
   place,
+  windowLength = 2,
   groundStation,
   liveAqi,
 }: TodayCardProps) {
@@ -42,7 +44,11 @@ export function TodayCard({
 
   const maxVal = Math.max(...pm24, 1);
   const avgVal = pm24.reduce((a, b) => a + b, 0) / (pm24.length || 1);
-  const best1h = bestWindow(pm24, 1).start;
+  const safeWindowLen = Math.min(24, Math.max(1, Math.trunc(windowLength)));
+  const bestWin = bestWindow(pm24, safeWindowLen);
+  const bestStart = bestWin.start;
+  const bestEnd = bestStart + safeWindowLen;
+  const bestLabel = `${formatHourLabel(startHour + bestStart)}–${formatHourLabel(startHour + bestEnd)}`;
   const nowVal = pm24[0] ?? 0;
 
   return (
@@ -68,22 +74,23 @@ export function TodayCard({
         className={`chart${animateIn ? " in" : ""}`}
         id="chart"
         role="img"
-        aria-label={`Bar chart of hourly PM2.5 for the next 24 hours in ${place}. Cleanest hour is ${formatHourLabel(startHour + best1h)}. A table with the same values follows.`}
+        aria-label={`Bar chart of hourly PM2.5 for the next 24 hours in ${place}. Cleanest ${safeWindowLen}-hour window is ${bestLabel}. A table with the same values follows.`}
       >
         {pm24.map((v, i) => {
           const band = bandFor(v);
           const heightPct = Math.max(4, (v / maxVal) * 100);
           const hourStr = formatHourLabel(startHour + i);
+          const isBest = i >= bestStart && i < bestEnd;
           return (
             <div
               key={`${i}-${hourStr}`}
-              className={`bar${i === best1h ? " best" : ""}`}
+              className={`bar${isBest ? " best" : ""}`}
               style={{
                 height: `${heightPct}%`,
                 background: band.color,
                 transitionDelay: `${i * 18}ms`,
               }}
-              title={`${hourStr}: ${Math.round(v)} µg/m³ (${band.label})`}
+              title={`${hourStr}: ${Math.round(v)} µg/m³ (${band.label})${isBest ? " — best window" : ""}`}
             />
           );
         })}
@@ -102,6 +109,15 @@ export function TodayCard({
             {b.label}
           </span>
         ))}
+        <span>
+          <i
+            style={{
+              background: "transparent",
+              border: "2px solid #fff",
+            }}
+          />
+          Best {safeWindowLen}h ({bestLabel})
+        </span>
       </div>
 
       {(liveAqi || groundStation) && (

@@ -44,9 +44,11 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
 
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, [reducedMotion]);
 

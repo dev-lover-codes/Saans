@@ -107,4 +107,52 @@ test.describe("Saans E2E", () => {
     );
     expect(overflow).toBe(false);
   });
+
+  test("changing Window Oracle duration updates highlighted bars on Today chart", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#chart .bar.best")).toHaveCount(2);
+
+    await page.getByLabel("How long do you need outside?").selectOption("3");
+    await expect(page.locator("#chart .bar.best")).toHaveCount(3);
+    await expect(page.locator("#oBig")).toContainText("11am – 2pm");
+
+    await page.getByLabel("How long do you need outside?").selectOption("1");
+    await expect(page.locator("#chart .bar.best")).toHaveCount(1);
+    await expect(page.locator("#oBig")).toContainText("1pm – 2pm");
+  });
+
+  test("Small swaps story sticks and animates cards and sky while scrolling", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    await page.evaluate(() => {
+      const track = document.getElementById("track")!;
+      const trackTop = track.getBoundingClientRect().top + window.scrollY;
+      const midScroll =
+        trackTop + (track.offsetHeight - window.innerHeight) * 0.75;
+      window.scrollTo({ top: midScroll, behavior: "instant" });
+    });
+
+    await expect(page.locator(".scard.on")).toHaveCount(4);
+    const metrics = await page.evaluate(() => {
+      const stick = document.querySelector(".story-stick")!;
+      return {
+        stickTop: stick.getBoundingClientRect().top,
+        sk: parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--sk") ||
+            "0"
+        ),
+        progWidth: parseFloat(
+          document.getElementById("prog")!.style.width || "0"
+        ),
+      };
+    });
+
+    expect(Math.abs(metrics.stickTop)).toBeLessThanOrEqual(2);
+    expect(metrics.sk).toBeGreaterThan(0.5);
+    expect(metrics.progWidth).toBeGreaterThan(50);
+  });
 });

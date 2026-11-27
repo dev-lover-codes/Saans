@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Colony } from "@/components/Colony";
 import { ExplainPanel } from "@/components/ExplainPanel";
 import { FinalCta } from "@/components/FinalCta";
@@ -9,6 +9,7 @@ import { Hero } from "@/components/Hero";
 import { HowAccordion } from "@/components/HowAccordion";
 import { Nav } from "@/components/Nav";
 import { Playbook } from "@/components/Playbook";
+import { SwapStory } from "@/components/SwapStory";
 import { TodayCard } from "@/components/TodayCard";
 import { WindowOracle } from "@/components/WindowOracle";
 import { useAirData } from "@/hooks/useAirData";
@@ -33,22 +34,6 @@ const FogCanvas = dynamic(
   }
 );
 
-const SwapStory = dynamic(
-  () => import("@/components/SwapStory").then((m) => m.SwapStory),
-  {
-    ssr: true,
-    loading: () => (
-      <section className="story" id="story" aria-labelledby="storyH">
-        <div className="wrap" style={{ padding: "80px 24px" }}>
-          <h2 id="storyH" style={{ color: "#f6efe4" }}>
-            Four small swaps.
-          </h2>
-        </div>
-      </section>
-    ),
-  }
-);
-
 interface SaansAppProps {
   readonly benefitsSlot: ReactNode;
   readonly footerSlot: ReactNode;
@@ -66,6 +51,7 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
     searchCity,
   } = useAirData(setTargetK);
   const { explainState, requestExplanation } = useExplain();
+  const [windowLength, setWindowLength] = useState<number>(2);
 
   const { swaps } = computeSwaps(air.pm24, household, air.startHour);
 
@@ -135,10 +121,16 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
                 startHour={air.startHour}
                 source={air.source}
                 place={air.place}
+                windowLength={windowLength}
                 groundStation={air.groundStation}
                 liveAqi={air.liveAqi}
               />
-              <WindowOracle pm24={air.pm24} startHour={air.startHour} />
+              <WindowOracle
+                pm24={air.pm24}
+                startHour={air.startHour}
+                lengthHours={windowLength}
+                onLengthHoursChange={setWindowLength}
+              />
             </div>
 
             <ExplainPanel

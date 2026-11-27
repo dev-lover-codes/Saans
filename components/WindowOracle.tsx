@@ -6,15 +6,28 @@ import { bestWindow, formatHourLabel } from "@/lib/model/windows";
 interface WindowOracleProps {
   readonly pm24: readonly number[];
   readonly startHour: number;
+  readonly lengthHours?: number;
+  readonly onLengthHoursChange?: (hours: number) => void;
 }
 
 /** Recommends the cleanest 1-, 2-, or 3-hour outdoor window for the day. */
-export function WindowOracle({ pm24, startHour }: WindowOracleProps) {
-  const [lengthHours, setLengthHours] = useState<number>(2);
+export function WindowOracle({
+  pm24,
+  startHour,
+  lengthHours: controlledLength,
+  onLengthHoursChange,
+}: WindowOracleProps) {
+  const [uncontrolledLength, setUncontrolledLength] = useState<number>(2);
+  const lengthHours = controlledLength ?? uncontrolledLength;
 
   const win = bestWindow(pm24, lengthHours);
   const peakVal = Math.max(...pm24);
   const windowLabel = `${formatHourLabel(startHour + win.start)} – ${formatHourLabel(startHour + win.start + lengthHours)}`;
+
+  const handleChange = (next: number) => {
+    setUncontrolledLength(next);
+    onLengthHoursChange?.(next);
+  };
 
   return (
     <div className="oracle rv">
@@ -33,7 +46,9 @@ export function WindowOracle({ pm24, startHour }: WindowOracleProps) {
       <select
         id="oLen"
         value={lengthHours}
-        onChange={(e) => setLengthHours(Number.parseInt(e.target.value, 10) || 2)}
+        onChange={(e) =>
+          handleChange(Number.parseInt(e.target.value, 10) || 2)
+        }
       >
         <option value={1}>1 hour (walk, errand)</option>
         <option value={2}>2 hours (school run + play)</option>

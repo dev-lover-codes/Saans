@@ -73,13 +73,14 @@ describe("Saans UI components", () => {
     expect(b2).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("TodayCard renders data table rows equal to the 24 hourly bars", () => {
-    const { container } = render(
+  it("TodayCard renders data table rows equal to the 24 hourly bars and highlights best window length", () => {
+    const { container, rerender } = render(
       <TodayCard
         pm24={SAMPLE_PM24}
         startHour={0}
         source="Sample"
         place="Sample city"
+        windowLength={2}
       />
     );
     const bars = container.querySelectorAll("#chart .bar");
@@ -88,6 +89,18 @@ describe("Saans UI components", () => {
     expect(bars).toHaveLength(24);
     // 1 header row + 24 data rows
     expect(rows).toHaveLength(25);
+    expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(2);
+
+    rerender(
+      <TodayCard
+        pm24={SAMPLE_PM24}
+        startHour={0}
+        source="Sample"
+        place="Sample city"
+        windowLength={3}
+      />
+    );
+    expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(3);
   });
 
   it("Footer displays Open-Meteo credit link and medical disclaimer", () => {
