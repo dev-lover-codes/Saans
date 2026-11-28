@@ -1,3 +1,4 @@
+import "server-only";
 import { API_ERROR } from "@/lib/schemas/apiError";
 
 /** Thrown when a streamed request body exceeds the configured byte limit. */

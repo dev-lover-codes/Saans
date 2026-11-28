@@ -1,3 +1,4 @@
+import "server-only";
 import { bestWindow, formatHourLabel } from "@/lib/model/windows";
 import type { SwapResult } from "@/lib/schemas/domain";
 

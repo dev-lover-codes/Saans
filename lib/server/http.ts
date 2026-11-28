@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { API_ERROR } from "@/lib/schemas/apiError";
 import { BodyLimitError, InvalidJsonError } from "@/lib/server/body";

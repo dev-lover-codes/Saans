@@ -1,8 +1,9 @@
+import "server-only";
 import { z } from "zod";
+import { getServerEnv } from "@/lib/server/env";
 
 const GEMINI_TIMEOUT_MS = 8000;
 const MAX_RESPONSE_CHARS = 16_000;
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 
 const GeminiApiEnvelopeSchema = z.object({
   candidates: z
@@ -32,12 +33,11 @@ const GeminiPayloadSchema = z.strictObject({
  * Expects strict JSON `{ "text": string }` validated via Zod.
  */
 export async function callGemini(prompt: string): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const { GEMINI_API_KEY: apiKey, GEMINI_MODEL: model } = getServerEnv();
   if (!apiKey) {
     throw new Error("MISSING_GEMINI_KEY");
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const controller = new AbortController();

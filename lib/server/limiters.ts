@@ -1,3 +1,4 @@
+import "server-only";
 import { createRateLimiter } from "@/lib/server/rateLimit";
 
 /** Per-IP rate limiter for `GET /api/air` (20 requests / minute). */

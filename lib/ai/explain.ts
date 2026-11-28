@@ -1,3 +1,4 @@
+import "server-only";
 import { callGemini } from "@/lib/ai/gemini";
 import {
   buildPlaceholderValues,
@@ -9,6 +10,7 @@ import {
 import { buildTemplateText } from "@/lib/ai/template";
 import { getHouseholdProfile } from "@/lib/model/household";
 import type { HouseholdType, SwapResult } from "@/lib/schemas/domain";
+import { getServerEnv } from "@/lib/server/env";
 
 export interface ExplainResult {
   readonly text: string;
@@ -74,9 +76,8 @@ export async function explain({
     usedAI: false,
   });
 
-  const isLive =
-    process.env.AI_MODE === "live" &&
-    Boolean(process.env.GEMINI_API_KEY?.trim());
+  const env = getServerEnv();
+  const isLive = env.AI_MODE === "live" && Boolean(env.GEMINI_API_KEY);
 
   if (!isLive) {
     return fallback();

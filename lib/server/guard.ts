@@ -1,4 +1,6 @@
+import "server-only";
 import type { NextResponse } from "next/server";
+import { getServerEnv } from "@/lib/server/env";
 import { API_ERROR, jsonError } from "@/lib/server/http";
 import { getClientIp, type RateLimiter } from "@/lib/server/rateLimit";
 
@@ -48,9 +50,10 @@ function isAllowedOrigin(request: Request): boolean {
     // Ignore malformed internal request.url
   }
 
-  addEnvHost(allowedHosts, process.env.NEXT_PUBLIC_SITE_URL);
-  addEnvHost(allowedHosts, process.env.VERCEL_PROJECT_PRODUCTION_URL);
-  addEnvHost(allowedHosts, process.env.VERCEL_URL);
+  const env = getServerEnv();
+  addEnvHost(allowedHosts, env.NEXT_PUBLIC_SITE_URL);
+  addEnvHost(allowedHosts, env.VERCEL_PROJECT_PRODUCTION_URL);
+  addEnvHost(allowedHosts, env.VERCEL_URL);
 
   return allowedHosts.has(originHost);
 }

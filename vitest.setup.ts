@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 // Silence jsdom's unimplemented canvas error even across vi.restoreAllMocks();
 // tests needing WebGL2/2D override getContext on a specific element or prototype.

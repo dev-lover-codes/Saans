@@ -1,3 +1,4 @@
+import "server-only";
 import { fetchGroundStation } from "@/lib/server/openaq";
 import { fetchPm25, geocodeCity } from "@/lib/server/openmeteo";
 import { pickWindow24 } from "@/lib/server/window24";

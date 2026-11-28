@@ -1,3 +1,4 @@
+import "server-only";
 /** Typed error thrown when hourly PM2.5 data has too many missing entries. */
 export class DataGapError extends Error {
   readonly code: string;

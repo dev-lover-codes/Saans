@@ -1,7 +1,9 @@
+import "server-only";
 import {
   OpenAqLatestSchema,
   OpenAqLocationsSchema,
 } from "@/lib/schemas/openaq";
+import { getServerEnv } from "@/lib/server/env";
 
 export interface GroundStation {
   readonly value: number;
@@ -42,7 +44,7 @@ export async function fetchGroundStation(
   lat: number,
   lon: number
 ): Promise<GroundStation | null> {
-  const apiKey = process.env.OPENAQ_API_KEY?.trim();
+  const { OPENAQ_API_KEY: apiKey } = getServerEnv();
   if (!apiKey) return null;
 
   const controller = new AbortController();
