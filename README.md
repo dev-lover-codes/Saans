@@ -30,6 +30,21 @@ flowchart LR
   ExplainRoute -->|"AI_MODE=live + GEMINI_API_KEY"| Gemini["Google Gemini REST API"]
 ```
 
+## Project structure
+
+- `app/` — Next.js App Router entry (`page.tsx`, `layout.tsx`), metadata routes, and API routes (`app/api/air/route.ts`, `app/api/explain/route.ts`)
+- `app/styles/` — Modular stylesheets (`tokens.css`, `nav.css`, `hero-*.css`, `today-*.css`, `accordion.css`, `story.css`, `sections.css`, `footer-motion.css`), imported in cascade order by `app/globals.css`
+- `components/` — Domain-organized React components (`layout/`, `hero/`, `today/`, `story/`, `sections/`) and top-level `SaansApp.tsx`
+- `hooks/` — Client hooks (`useClock.ts`, `useAirData.ts`, `airReducer.ts`, `useExplain.ts`, `useReveal.ts`, `useSaansState.ts`)
+- `lib/model/` — Pure dose math, swap calculator, window finder, constants, limits, and sky mapping
+- `lib/ai/` — Server-only number-safe Gemini prompt builder, placeholder validator, and fallback template
+- `lib/server/` — Server-only env validation (`env.ts`), request guards (`guard.ts`, `body.ts`), HTTP helpers (`http.ts`), limiters (`limiters.ts`, `rateLimit.ts`), and upstream clients (`openmeteo.ts`, `openaq.ts`, `airService.ts`, `window24.ts`)
+- `lib/client/` — Browser API clients with Zod validation & timeouts (`airClient.ts`, `explainClient.ts`) and localStorage prefs (`storage.ts`)
+- `lib/schemas/` — Strict Zod 4 schemas (`air.ts`, `apiError.ts`, `domain.ts`, `explain.ts`, `openaq.ts`, `openmeteo.ts`, `query.ts`)
+- `lib/security/` & `proxy.ts` — Nonce-based CSP builder and request middleware
+- `test/` & `e2e/` — Shared Vitest fixtures/render helpers and Playwright E2E + security-header specs
+- `docs/adr/` — Architecture Decision Records (`0001`–`0004`)
+
 ## Environment variables
 
 | Name                   | Required                            | Where to get it / notes                                                         |
@@ -46,12 +61,13 @@ Open-Meteo requires no API key.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000 (works offline with AI_MODE=mock)
-npm run format -- --check
-npm run lint         # ESLint + jsx-a11y + no-explicit-any
-npm run typecheck    # tsc --noEmit (strict + noUncheckedIndexedAccess)
-npm test             # Vitest unit, hook, component, and API route tests
-npm run test:e2e     # Playwright E2E + axe-core checks (build first: npm run build)
+npm run dev            # http://localhost:3000 (works offline with AI_MODE=mock)
+npm run check          # format:check + lint + typecheck + test:coverage + build
+npm run format:check   # Prettier check across the repo
+npm run lint           # ESLint (type-checked + jsx-a11y + complexity/size caps)
+npm run typecheck      # tsc --noEmit (strict + noUncheckedIndexedAccess)
+npm run test:coverage  # Vitest + v8 coverage (90% threshold on lines/branches/funcs/stmts)
+npm run test:e2e       # Playwright E2E + axe-core + security header checks (build first)
 ```
 
 Deploy on Vercel (free Hobby tier, non-commercial):
@@ -59,6 +75,15 @@ Deploy on Vercel (free Hobby tier, non-commercial):
 1. Run `vercel link` and select this repository.
 2. Add environment variables with `vercel env add` (only if using live Gemini or OpenAQ).
 3. Push to `main` or run `vercel --prod`.
+
+## Quality gates
+
+CI (`.github/workflows/ci.yml`) runs every check on push and pull request:
+
+- Formatting (`npm run format:check`) and strict type-checked linting (`npm run lint`)
+- TypeScript compiler check (`npm run typecheck`)
+- Unit/component coverage suite (`npm run test:coverage`) enforcing 90% minimum across statements, branches, functions, and lines
+- Production Next.js build (`npm run build`) and full dependency vulnerability audit (`npm audit --audit-level=moderate`)
 
 ## Model assumptions (`lib/model/constants.ts`)
 
@@ -74,24 +99,23 @@ Deploy on Vercel (free Hobby tier, non-commercial):
 
 ## Security
 
-- **Nonce CSP:** Per-request cryptographic nonces generated in [proxy.ts](proxy.ts) with `'strict-dynamic'` and no `'unsafe-inline'` or `'unsafe-eval'` in production `script-src`, paired with COOP, CORP, HSTS, `X-Frame-Options: DENY`, and `nosniff`.
-- **Same-origin POST & bounded rate limiting:** `POST /api/explain` requires same-origin `Origin`, `application/json`, a `<= 4 KB` body, and `Cache-Control: no-store`. IP extraction uses `x-vercel-forwarded-for` / `x-real-ip` validated with `node:net` `isIP()`, backed by a 5,000-key bounded Map with lazy 60s expiration purges.
-- **Zod 4 strict validation:** Every input and upstream response uses `zod` (`>= 4.6.7`) with `z.strictObject()` and explicit `.max()` array/string bounds.
-- **Zero client secrets & self-hosted assets:** All API keys stay server-side; the skyline artwork is self-hosted under `public/images/`.
+- **Nonce CSP & strict headers:** Per-request cryptographic nonces generated in `proxy.ts` (`script-src 'self' 'nonce-...' 'strict-dynamic'`, `style-src 'self' 'nonce-...'`, `style-src-attr 'unsafe-inline'`) paired with `COOP`, `COEP: require-corp`, `CORP: same-origin`, HSTS, `X-Frame-Options: DENY`, `X-Permitted-Cross-Domain-Policies: none`, `Permissions-Policy`, and `nosniff`. API JSON responses enforce `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- **CSRF & streamed body defense:** `POST /api/explain` verifies same-origin `Origin` (ignoring untrusted `x-forwarded-host`), rejects cross-site `Sec-Fetch-Site`, requires `application/json`, enforces a streamed `4 KB` body cap (`lib/server/body.ts`) even without `Content-Length`, and sends `Cache-Control: no-store`.
+- **Server-only isolation & Zod 4 validation:** Every secret read goes through Zod-validated `lib/server/env.ts`; all server/AI modules import `"server-only"`; inputs and upstream payloads use `z.strictObject()` and `.max()` bounds. Self-hosted assets only (`public/images/`).
 
 ## Testing
 
-- **Vitest + React Testing Library:** 15 test files (72 tests) covering `lib/**`, `hooks/**`, `components/**`, and `app/api/**` — **96.48%** statements/lines, **94.73%** functions, **85.08%** branches (`lib/model` **99.39%** lines).
-- **Playwright + `@axe-core/playwright`:** 8 end-to-end checks verifying live city search (mocked), sky toggle, Window Oracle chart updates, sticky scroll animation, keyboard-only navigation, `prefers-reduced-motion`, mobile viewport (`390×844`), zero CSP console errors, and zero serious/critical WCAG 2.2 AA violations.
+- **Vitest + React Testing Library:** 26 test files (85 tests) covering `lib/**`, `hooks/**`, `components/**`, and `app/api/**` — **98.02%** statements, **99.21%** lines, **96.33%** functions, **90.66%** branches (`lib/model` **98.38%** statements, **98.24%** lines).
+- **Playwright + `@axe-core/playwright`:** 9 end-to-end checks verifying live city search (mocked), sky toggle, Window Oracle chart updates, sticky scroll animation, keyboard-only navigation, `prefers-reduced-motion`, mobile viewport (`390×844`), HTTP/CSP security headers (`e2e/security-headers.spec.ts`), zero CSP console errors, and zero serious/critical WCAG 2.2 AA violations.
 
 ## Limits and honesty
 
 - **Education only. Not medical advice.** Every saving is shown as a `±25%` range, never a single exact guarantee.
-- **Rate limiting:** The sliding-window IP limiter in `lib/api/rateLimit.ts` runs in memory and resets on serverless cold starts (fine for Hobby tier).
+- **Rate limiting:** The sliding-window IP limiter in `lib/server/rateLimit.ts` runs in memory (bounded at 5,000 keys) and resets on serverless cold starts (acceptable for Hobby tier).
 
 ## Accessibility
 
-- WCAG 2.2 AA target: skip link, semantic landmarks, single `h1`, real `<button>` elements, `aria-pressed`, `aria-expanded` + `aria-controls`, `aria-live="polite"`, chart text alternative + `<details>` data table, 44px+ touch targets, and `prefers-reduced-motion` support.
+- WCAG 2.2 AA target: skip link, semantic landmarks, single `h1`, logical headings, visible focus ring, real `<button>` elements, `aria-pressed`, `aria-expanded` + `aria-controls`, `aria-live="polite"`, chart text alternative + `<details>` data table, 44px+ touch targets, and `prefers-reduced-motion` support.
 
 ## Credits
 
