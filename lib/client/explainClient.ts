@@ -1,3 +1,4 @@
+import { MESSAGES } from "@/lib/content/messages";
 import type { HouseholdType } from "@/lib/schemas/domain";
 import {
   ExplainResponseSchema,
@@ -42,8 +43,8 @@ export async function fetchExplanation(
         ok: false,
         message:
           res.status === 429
-            ? "Too many summary requests. Wait a moment and try again."
-            : "Could not build the plain-English summary right now.",
+            ? MESSAGES.explainRateLimited
+            : MESSAGES.explainFailed,
       };
     }
 
@@ -52,7 +53,7 @@ export async function fetchExplanation(
     if (!parsed.success) {
       return {
         ok: false,
-        message: "Received an unexpected summary format.",
+        message: MESSAGES.explainUnexpected,
       };
     }
 
@@ -60,7 +61,7 @@ export async function fetchExplanation(
   } catch {
     return {
       ok: false,
-      message: "Could not reach the summary service right now.",
+      message: MESSAGES.explainUnreachable,
     };
   } finally {
     clearTimeout(timer);

@@ -13,8 +13,13 @@ export interface ExplainState {
   readonly error: string | null;
 }
 
+export interface UseExplainResult {
+  readonly explainState: ExplainState;
+  readonly requestExplanation: (params: ExplainRequestParams) => Promise<void>;
+}
+
 /** Coordinates the plain-English summary request lifecycle via `fetchExplanation`. */
-export function useExplain() {
+export function useExplain(): UseExplainResult {
   const [state, setState] = useState<ExplainState>({
     text: null,
     usedAI: false,

@@ -10,11 +10,18 @@ export interface ClockTick {
 
 export type ClockSubscriber = (tick: ClockTick) => void;
 
+export interface UseClockResult {
+  readonly targetK: number;
+  readonly setTargetK: (k: number) => void;
+  readonly reducedMotion: boolean;
+  readonly subscribe: (cb: ClockSubscriber) => () => void;
+}
+
 /**
  * Single shared requestAnimationFrame clock driving `--k` easing,
  * the WebGL2 fog canvas, and the CTA motes canvas.
  */
-export function useClock(initialTarget = 1) {
+export function useClock(initialTarget = 1): UseClockResult {
   const [targetK, setTargetK] = useState<number>(initialTarget);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 

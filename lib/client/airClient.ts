@@ -1,3 +1,4 @@
+import { MESSAGES } from "@/lib/content/messages";
 import { AirResponseSchema, type AirResponse } from "@/lib/schemas/air";
 import { ApiErrorSchema } from "@/lib/schemas/apiError";
 
@@ -9,15 +10,15 @@ export type ClientAirOutcome =
 
 function errorMessageForStatus(status: number, code?: string): string {
   if (status === 404 || code === "CITY_NOT_FOUND") {
-    return "We could not find that city. Check the spelling.";
+    return MESSAGES.cityNotFound;
   }
   if (status === 429) {
-    return "Too many requests right now. Please wait a minute and try again.";
+    return MESSAGES.rateLimited;
   }
   if (status === 400) {
-    return "Use letters, spaces, dots or hyphens for the city name.";
+    return MESSAGES.invalidCityChars;
   }
-  return "Live data is not reachable right now. Showing labelled sample data instead.";
+  return MESSAGES.offlineFallback;
 }
 
 /** Fetches and validates `/api/air` for the requested city with a 10s timeout. */
@@ -47,8 +48,7 @@ export async function fetchCityAir(city: string): Promise<ClientAirOutcome> {
     if (!parsed.success) {
       return {
         ok: false,
-        message:
-          "Received unexpected air data. Showing labelled sample data instead.",
+        message: MESSAGES.unexpectedAirData,
       };
     }
 
@@ -56,8 +56,7 @@ export async function fetchCityAir(city: string): Promise<ClientAirOutcome> {
   } catch {
     return {
       ok: false,
-      message:
-        "Live data is not reachable right now. Showing labelled sample data instead.",
+      message: MESSAGES.offlineFallback,
     };
   } finally {
     clearTimeout(timer);

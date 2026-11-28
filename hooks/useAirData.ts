@@ -1,48 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import {
+  airReducer,
+  type AirState,
+  INITIAL_AIR_STATE,
+} from "@/hooks/airReducer";
 import { fetchCityAir } from "@/lib/client/airClient";
 import { loadPrefs, savePrefs } from "@/lib/client/storage";
-import { SAMPLE_PM24 } from "@/lib/model/constants";
+import { MESSAGES } from "@/lib/content/messages";
 import { CITY_NAME_MAX, CITY_NAME_MIN } from "@/lib/model/limits";
-import type { GroundStation } from "@/lib/schemas/air";
+import { skyTargetForPm } from "@/lib/model/sky";
 import type { HouseholdType } from "@/lib/schemas/domain";
 
-export interface AirState {
-  readonly pm24: readonly number[];
-  readonly startHour: number;
-  readonly source: "Sample" | "Live";
-  readonly place: string;
-  readonly loading: boolean;
-  readonly statusMessage: string;
-  readonly statusWarn: boolean;
-  readonly groundStation?: GroundStation;
+export type { AirState };
+
+export interface UseAirDataResult {
+  readonly cityInput: string;
+  readonly setCityInput: (val: string) => void;
+  readonly household: HouseholdType;
+  readonly setHousehold: (next: HouseholdType) => void;
+  readonly air: AirState;
+  readonly searchCity: (rawCity: string) => Promise<void>;
 }
 
 const DEFAULT_CITY = "Delhi";
 
-function skyTargetForPm(pm24: readonly number[]): number {
-  const avg = pm24.reduce((a, b) => a + b, 0) / (pm24.length || 1);
-  if (avg >= 90) return 1;
-  if (avg >= 45) return 0.6;
-  if (avg >= 25) return 0.3;
-  return 0;
-}
-
 /** Manages city air forecast state, household routine preference, and /api/air calls. */
-export function useAirData(onSkyTarget: (k: number) => void) {
+export function useAirData(onSkyTarget: (k: number) => void): UseAirDataResult {
   const [cityInput, setCityInput] = useState<string>(DEFAULT_CITY);
   const [household, setHouseholdState] = useState<HouseholdType>("default");
   const didInitRef = useRef(false);
-  const [air, setAir] = useState<AirState>({
-    pm24: SAMPLE_PM24,
-    startHour: 0,
-    source: "Sample",
-    place: "Sample city (not live)",
-    loading: false,
-    statusMessage: "Showing labelled sample data until live forecast loads.",
-    statusWarn: false,
-  });
+  const [air, dispatch] = useReducer(airReducer, INITIAL_AIR_STATE);
 
   const setHousehold = useCallback(
     (next: HouseholdType) => {
@@ -61,29 +50,15 @@ export function useAirData(onSkyTarget: (k: number) => void) {
     async (rawCity: string) => {
       const trimmed = rawCity.trim().slice(0, CITY_NAME_MAX);
       if (trimmed.length < CITY_NAME_MIN) {
-        setAir((prev) => ({
-          ...prev,
-          statusMessage: "Please type at least 2 letters for a city name.",
-          statusWarn: true,
-        }));
+        dispatch({ type: "SEARCH_ERROR", message: MESSAGES.cityTooShort });
         return;
       }
 
-      setAir((prev) => ({
-        ...prev,
-        loading: true,
-        statusMessage: `Looking up ${trimmed}…`,
-        statusWarn: false,
-      }));
+      dispatch({ type: "SEARCH_START", city: trimmed });
 
       const outcome = await fetchCityAir(trimmed);
       if (!outcome.ok) {
-        setAir((prev) => ({
-          ...prev,
-          loading: false,
-          statusMessage: outcome.message,
-          statusWarn: true,
-        }));
+        dispatch({ type: "SEARCH_ERROR", message: outcome.message });
         return;
       }
 
@@ -94,17 +69,7 @@ export function useAirData(onSkyTarget: (k: number) => void) {
 
       savePrefs({ city: data.place, household });
       onSkyTarget(skyTargetForPm(data.pm24));
-
-      setAir({
-        pm24: data.pm24,
-        startHour: data.startHour,
-        source: "Live",
-        place: displayPlace,
-        loading: false,
-        statusMessage: `Live forecast for ${displayPlace}. Scroll down to see your budget.`,
-        statusWarn: false,
-        groundStation: data.groundStation,
-      });
+      dispatch({ type: "SEARCH_SUCCESS", data, displayPlace });
     },
     [household, onSkyTarget]
   );

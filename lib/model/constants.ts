@@ -54,6 +54,19 @@ export const SAMPLE_PM24: readonly number[] = [
   128, 150, 172, 188, 180, 160, 142, 128,
 ];
 
+export interface SkyLevel {
+  readonly minAvgPm: number;
+  readonly k: number;
+}
+
+/** Descending 24h mean PM2.5 thresholds mapping air quality to shader sky opacity (⚠️ UNVERIFIED — visual scale only). */
+export const SKY_LEVELS = [
+  { minAvgPm: 90, k: 1 },
+  { minAvgPm: 45, k: 0.6 },
+  { minAvgPm: 25, k: 0.3 },
+  { minAvgPm: 0, k: 0 },
+] as const satisfies readonly SkyLevel[];
+
 /** Plain-English summary of constants rendered in the footer. */
 export const ASSUMPTION_NOTES: readonly string[] = [
   `Breathing: rest ${RATE_REST}, walking ${RATE_WALK} m³/h ⚠️ UNVERIFIED`,

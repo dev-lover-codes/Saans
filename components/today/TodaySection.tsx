@@ -4,26 +4,30 @@ import { WindowOracle } from "@/components/today/WindowOracle";
 import type { AirState } from "@/hooks/useAirData";
 import type { ExplainState } from "@/hooks/useExplain";
 import type { HouseholdProfile } from "@/lib/model/household";
-import type { HouseholdType } from "@/lib/schemas/domain";
+
+export interface TodayWindowProps {
+  readonly lengthHours: number;
+  readonly onLengthHoursChange: (hours: number) => void;
+}
+
+export interface TodayExplainProps {
+  readonly state: ExplainState;
+  readonly onExplain: () => void;
+}
 
 interface TodaySectionProps {
   readonly air: AirState;
   readonly profile: HouseholdProfile;
-  readonly household: HouseholdType;
-  readonly windowLength: number;
-  readonly onWindowLengthChange: (hours: number) => void;
-  readonly explainState: ExplainState;
-  readonly onExplain: () => void;
+  readonly windowControl: TodayWindowProps;
+  readonly explain: TodayExplainProps;
 }
 
 /** Section 01 combining location/routine context, 24h chart, Window Oracle, and AI summary. */
 export function TodaySection({
   air,
   profile,
-  windowLength,
-  onWindowLengthChange,
-  explainState,
-  onExplain,
+  windowControl,
+  explain,
 }: TodaySectionProps) {
   return (
     <section className="today" id="today" aria-labelledby="todayH">
@@ -53,18 +57,18 @@ export function TodaySection({
             startHour={air.startHour}
             source={air.source}
             place={air.place}
-            windowLength={windowLength}
+            windowLength={windowControl.lengthHours}
             groundStation={air.groundStation}
           />
           <WindowOracle
             pm24={air.pm24}
             startHour={air.startHour}
-            lengthHours={windowLength}
-            onLengthHoursChange={onWindowLengthChange}
+            lengthHours={windowControl.lengthHours}
+            onLengthHoursChange={windowControl.onLengthHoursChange}
           />
         </div>
 
-        <ExplainPanel state={explainState} onExplain={onExplain} />
+        <ExplainPanel state={explain.state} onExplain={explain.onExplain} />
       </div>
     </section>
   );

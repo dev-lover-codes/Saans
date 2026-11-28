@@ -20,17 +20,16 @@ describe("Hero and FogCanvas", () => {
 
     const { rerender } = renderSaans(
       <Hero
-        targetK={1}
-        onSkyChange={onSkyChange}
-        cityInput="Delhi"
-        onCityChange={onCityChange}
-        household="default"
-        onHouseholdChange={onHouseholdChange}
-        onSearch={onSearch}
-        loading={false}
-        statusMessage="Sample"
-        statusWarn={false}
-        reducedMotion={true}
+        sky={{ targetK: 1, onSkyChange, reducedMotion: true }}
+        form={{
+          cityInput: "Delhi",
+          onCityChange,
+          household: "default",
+          onHouseholdChange,
+          onSearch,
+          loading: false,
+        }}
+        status={{ message: "Sample", warn: false }}
       />
     );
 
@@ -59,17 +58,16 @@ describe("Hero and FogCanvas", () => {
 
     rerender(
       <Hero
-        targetK={0}
-        onSkyChange={onSkyChange}
-        cityInput=""
-        onCityChange={onCityChange}
-        household="default"
-        onHouseholdChange={onHouseholdChange}
-        onSearch={onSearch}
-        loading={true}
-        statusMessage="Please type at least 2 letters"
-        statusWarn={true}
-        reducedMotion={true}
+        sky={{ targetK: 0, onSkyChange, reducedMotion: true }}
+        form={{
+          cityInput: "",
+          onCityChange,
+          household: "default",
+          onHouseholdChange,
+          onSearch,
+          loading: true,
+        }}
+        status={{ message: "Please type at least 2 letters", warn: true }}
       />
     );
     expect(screen.getByRole("button", { name: "Clear day" })).toHaveAttribute(

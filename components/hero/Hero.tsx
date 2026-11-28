@@ -7,18 +7,30 @@ import { HeroHeading } from "@/components/hero/HeroHeading";
 import { SkyToggle } from "@/components/hero/SkyToggle";
 import type { HouseholdType } from "@/lib/schemas/domain";
 
-interface HeroProps {
+export interface HeroSkyProps {
   readonly targetK: number;
   readonly onSkyChange: (k: number) => void;
+  readonly reducedMotion: boolean;
+}
+
+export interface HeroFormProps {
   readonly cityInput: string;
   readonly onCityChange: (val: string) => void;
   readonly household: HouseholdType;
   readonly onHouseholdChange: (val: HouseholdType) => void;
   readonly onSearch: (city: string) => void;
   readonly loading: boolean;
-  readonly statusMessage: string;
-  readonly statusWarn: boolean;
-  readonly reducedMotion: boolean;
+}
+
+export interface HeroStatusProps {
+  readonly message: string;
+  readonly warn: boolean;
+}
+
+interface HeroProps {
+  readonly sky: HeroSkyProps;
+  readonly form: HeroFormProps;
+  readonly status: HeroStatusProps;
   readonly fogSlot?: ReactNode;
 }
 
@@ -26,20 +38,7 @@ interface HeroProps {
  * Full-bleed Smog Sky hero with char-by-char heading, Clear/Smog toggle,
  * city & household form, and aria-live status.
  */
-export function Hero({
-  targetK,
-  onSkyChange,
-  cityInput,
-  onCityChange,
-  household,
-  onHouseholdChange,
-  onSearch,
-  loading,
-  statusMessage,
-  statusWarn,
-  reducedMotion,
-  fogSlot,
-}: HeroProps) {
+export function Hero({ sky, form, status, fogSlot }: HeroProps) {
   return (
     <section className="hero" id="top" aria-labelledby="h1">
       {fogSlot}
@@ -54,7 +53,7 @@ export function Hero({
         <div className="hero-grid">
           <div>
             <p className="eyebrow">Urban air quality assistant</p>
-            <HeroHeading reducedMotion={reducedMotion} />
+            <HeroHeading reducedMotion={sky.reducedMotion} />
 
             <div className="dock fadein2" id="top-form">
               <p className="cap">
@@ -63,24 +62,27 @@ export function Hero({
                 small choice really saves.
               </p>
 
-              <SkyToggle isClear={targetK < 0.5} onSkyChange={onSkyChange} />
+              <SkyToggle
+                isClear={sky.targetK < 0.5}
+                onSkyChange={sky.onSkyChange}
+              />
 
               <CityForm
-                cityInput={cityInput}
-                onCityChange={onCityChange}
-                household={household}
-                onHouseholdChange={onHouseholdChange}
-                onSearch={onSearch}
-                loading={loading}
+                cityInput={form.cityInput}
+                onCityChange={form.onCityChange}
+                household={form.household}
+                onHouseholdChange={form.onHouseholdChange}
+                onSearch={form.onSearch}
+                loading={form.loading}
               />
 
               <p
-                className={`status${statusWarn ? " warn" : ""}`}
+                className={`status${status.warn ? " warn" : ""}`}
                 id="status"
                 role="status"
                 aria-live="polite"
               >
-                {statusMessage}
+                {status.message}
               </p>
             </div>
           </div>

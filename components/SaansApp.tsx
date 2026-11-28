@@ -67,36 +67,38 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
 
       <main id="main">
         <Hero
-          targetK={targetK}
-          onSkyChange={setTargetK}
-          cityInput={cityInput}
-          onCityChange={setCityInput}
-          household={household}
-          onHouseholdChange={setHousehold}
-          onSearch={(city) => {
-            void searchCity(city);
+          sky={{ targetK, onSkyChange: setTargetK, reducedMotion }}
+          form={{
+            cityInput,
+            onCityChange: setCityInput,
+            household,
+            onHouseholdChange: setHousehold,
+            onSearch: (city) => {
+              void searchCity(city);
+            },
+            loading: air.loading,
           }}
-          loading={air.loading}
-          statusMessage={air.statusMessage}
-          statusWarn={air.statusWarn}
-          reducedMotion={reducedMotion}
+          status={{ message: air.statusMessage, warn: air.statusWarn }}
           fogSlot={<FogCanvas subscribe={subscribe} />}
         />
 
         <TodaySection
           air={air}
           profile={profile}
-          household={household}
-          windowLength={windowLength}
-          onWindowLengthChange={setWindowLength}
-          explainState={explainState}
-          onExplain={() => {
-            void requestExplanation({
-              place: air.place,
-              household,
-              pm24: air.pm24,
-              startHour: air.startHour,
-            });
+          windowControl={{
+            lengthHours: windowLength,
+            onLengthHoursChange: setWindowLength,
+          }}
+          explain={{
+            state: explainState,
+            onExplain: () => {
+              void requestExplanation({
+                place: air.place,
+                household,
+                pm24: air.pm24,
+                startHour: air.startHour,
+              });
+            },
           }}
         />
 
