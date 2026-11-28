@@ -21,5 +21,6 @@ describe("playbook tips and impact tiers", () => {
       const tier = impactForSwap(swaps, swap.id);
       expect(["small", "medium", "large"]).toContain(tier);
     }
+    expect(impactForSwap([], "shiftWalk")).toBe("small");
   });
 });

@@ -2,7 +2,7 @@
 coverage
 playwright-report
 test-results
+baseline-screens
 node_modules
-design
 AGENTS.md
 package-lock.json

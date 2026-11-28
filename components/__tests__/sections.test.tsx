@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Benefits } from "@/components/Benefits";
@@ -158,6 +158,105 @@ describe("Saans secondary sections and full app", () => {
       cb({ elapsedSec: 1, k: 1, reducedMotion: false })
     );
     expect(mockGl.drawArrays).toHaveBeenCalled();
+  });
+
+  it("covers FogCanvas WebGL fallback, offscreen pause, FinalCta motes loop, and Colony fallback", () => {
+    const callbacks: Array<
+      (t: { elapsedSec: number; k: number; reducedMotion: boolean }) => void
+    > = [];
+    const subscribe = (
+      cb: (t: { elapsedSec: number; k: number; reducedMotion: boolean }) => void
+    ) => {
+      callbacks.push(cb);
+      return () => {};
+    };
+
+    // 1. WebGL fails -> fallback style on canvas
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const { container } = render(<FogCanvas subscribe={subscribe} />);
+    const fog = container.querySelector("canvas#fog") as HTMLCanvasElement;
+    expect(fog.style.background).toContain("radial-gradient");
+
+    // 2. FinalCta with 2D context + visible motes wrapping past height
+    const ctx2d = {
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      ctx2d as unknown as RenderingContext
+    );
+    const ioCallbacks: Array<
+      (entries: Array<{ isIntersecting: boolean; target: Element }>) => void
+    > = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(
+          cb: (
+            entries: Array<{ isIntersecting: boolean; target: Element }>
+          ) => void
+        ) {
+          ioCallbacks.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+
+    const { rerender } = render(
+      <FinalCta subscribe={subscribe} reducedMotion={false} />
+    );
+    const motes = document.getElementById("motes") as HTMLCanvasElement;
+    Object.defineProperty(motes, "clientWidth", {
+      value: 200,
+      configurable: true,
+    });
+    Object.defineProperty(motes, "clientHeight", {
+      value: 0,
+      configurable: true,
+    });
+    fireEvent(window, new Event("resize"));
+    ioCallbacks.forEach((fn) => fn([{ isIntersecting: false, target: motes }]));
+    callbacks.forEach((cb) =>
+      cb({ elapsedSec: 1, k: 0.5, reducedMotion: false })
+    );
+    expect(ctx2d.arc).not.toHaveBeenCalled();
+
+    ioCallbacks.forEach((fn) => fn([{ isIntersecting: true, target: motes }]));
+    callbacks.forEach((cb) =>
+      cb({ elapsedSec: 2, k: 0.5, reducedMotion: false })
+    );
+    expect(ctx2d.arc).toHaveBeenCalled();
+
+    rerender(<FinalCta subscribe={subscribe} reducedMotion={true} />);
+    callbacks.forEach((cb) =>
+      cb({ elapsedSec: 3, k: 0.5, reducedMotion: true })
+    );
+
+    // 3. Colony animation completion via rAF + performance.now
+    let nowVal = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => nowVal);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      nowVal += 1500;
+      cb(nowVal);
+      return 1;
+    });
+    render(<Colony reducedMotion={false} />);
+    act(() => {
+      ioCallbacks.forEach((fn) =>
+        fn([{ isIntersecting: true, target: document.body }])
+      );
+    });
+    expect(screen.getByText("120")).toBeInTheDocument();
+
+    // 4. Without IntersectionObserver defined
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(<Colony reducedMotion={false} />);
+    render(<FinalCta subscribe={subscribe} reducedMotion={false} />);
   });
 
   it("updates SwapStory progress and --sk on window scroll", () => {

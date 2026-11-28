@@ -97,4 +97,54 @@ describe("useAirData", () => {
     });
     expect(result.current.air.statusMessage).toContain("not reachable");
   });
+
+  it("maps sky target tiers across PM levels and restores cached prefs", async () => {
+    window.localStorage.setItem(
+      "saans.prefs.v1",
+      JSON.stringify({ city: "Oslo", household: "outdoor-worker" })
+    );
+    const onSkyTarget = vi.fn();
+    const makePayload = (pm: number, country = "") =>
+      new Response(
+        JSON.stringify({
+          place: "TestCity",
+          country,
+          lat: 10,
+          lon: 20,
+          startHour: 0,
+          pm24: Array.from({ length: 24 }, () => pm),
+          source: "open-meteo",
+          fetchedAt: "2026-11-28T00:00:00.000Z",
+          groundStation: { value: pm, distanceKm: 1.5, name: "SensorA" },
+        }),
+        { status: 200 }
+      );
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(makePayload(15))
+      .mockResolvedValueOnce(makePayload(30, "CountryA"))
+      .mockResolvedValueOnce(makePayload(60))
+      .mockResolvedValueOnce(makePayload(110));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useAirData(onSkyTarget));
+    await waitFor(() => expect(result.current.air.place).toBe("TestCity"));
+    expect(onSkyTarget).toHaveBeenLastCalledWith(0);
+
+    await act(async () => {
+      await result.current.searchCity("Low");
+    });
+    expect(onSkyTarget).toHaveBeenLastCalledWith(0.3);
+
+    await act(async () => {
+      await result.current.searchCity("Mod");
+    });
+    expect(onSkyTarget).toHaveBeenLastCalledWith(0.6);
+
+    await act(async () => {
+      await result.current.searchCity("High");
+    });
+    expect(onSkyTarget).toHaveBeenLastCalledWith(1);
+  });
 });

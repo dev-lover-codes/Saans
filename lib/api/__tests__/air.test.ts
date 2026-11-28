@@ -44,10 +44,25 @@ describe("pickWindow24", () => {
     expect(() => pickWindow24(times, pm2_5, 0, nowMs)).toThrow(DataGapError);
   });
 
-  it("throws DataGapError on short arrays", () => {
+  it("throws DataGapError on short arrays and handles missing-T ISO strings + NO_VALID_DATA", () => {
     expect(() => pickWindow24(["2026-11-27T00:00"], [10])).toThrow(
       DataGapError
     );
+    const { times, pm2_5 } = makeTimesAndValues(48, [21, 22, 23]);
+    times[0] = "invalid-iso";
+    const res = pickWindow24(times, pm2_5, 0, Date.UTC(2026, 10, 27, 0, 0, 0));
+    expect(res.startHour).toBe(0);
+    expect(res.pm24[23]).toBe(70);
+
+    const allNull = Array.from({ length: 24 }, () => null);
+    expect(() =>
+      pickWindow24(
+        makeTimesAndValues(24).times,
+        allNull,
+        0,
+        Date.UTC(2026, 10, 27, 0, 0, 0)
+      )
+    ).toThrow(DataGapError);
   });
 });
 
@@ -104,11 +119,99 @@ describe("optional OpenAQ ground station", () => {
     expect(gs).toEqual({ value: 142.3, distanceKm: 3.2, name: "ITO Station" });
   });
 
-  it("silently returns null if OpenAQ returns 500", async () => {
+  it("silently returns null if OpenAQ returns 500, invalid JSON, empty results, missing sensor, or rejects", async () => {
     process.env.OPENAQ_API_KEY = "test-openaq";
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("error", { status: 500 }))
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () => new Response(JSON.stringify({ bad: true }), { status: 200 })
+      )
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ results: [] }), { status: 200 })
+      )
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("locations?")) {
+          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+            status: 200,
+          });
+        }
+        return new Response("down", { status: 502 });
+      })
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("locations?")) {
+          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+            status: 200,
+          });
+        }
+        return new Response(JSON.stringify({ bad: true }), { status: 200 });
+      })
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("locations?")) {
+          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+            status: 200,
+          });
+        }
+        return new Response(JSON.stringify({ results: [] }), { status: 200 });
+      })
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("locations?")) {
+          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+            status: 200,
+          });
+        }
+        return new Response(
+          JSON.stringify({ results: [{ sensorsId: 1, value: 42.2 }] }),
+          { status: 200 }
+        );
+      })
+    );
+    expect(await fetchGroundStation(28.6, 77.2)).toEqual({
+      value: 42.2,
+      distanceKm: 0,
+      name: "Nearest station",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network");
+      })
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
   });
@@ -217,6 +320,37 @@ describe("GET /api/air", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("not-json", { status: 200 }))
+    );
+    expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("geocoding-api.open-meteo.com")) {
+          return new Response(JSON.stringify({ results: "bad" }), {
+            status: 200,
+          });
+        }
+        return new Response("{}", { status: 200 });
+      })
+    );
+    expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("geocoding-api.open-meteo.com")) {
+          return new Response(
+            JSON.stringify({
+              results: [{ name: "Delhi", latitude: 28.6, longitude: 77.2 }],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ wrong: true }), { status: 200 });
+      })
     );
     expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
   });

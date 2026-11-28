@@ -32,7 +32,7 @@ jobs:
         run: npm ci
 
       - name: Format check
-        run: npm run format -- --check
+        run: npm run format:check
 
       - name: Lint
         run: npm run lint
@@ -40,11 +40,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Production dependency audit
-        run: npm audit --omit=dev --audit-level=high
+      - name: Dependency audit
+        run: npm audit --audit-level=moderate
 
       - name: Unit tests and coverage
-        run: npx vitest run --coverage
+        run: npm run test:coverage
 
       - name: Production build
         run: npm run build

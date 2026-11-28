@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { explainRateLimiter, POST } from "@/app/api/explain/route";
 import { explain } from "@/lib/ai/explain";
+import { callGemini } from "@/lib/ai/gemini";
 import {
   buildPlaceholderValues,
   fillPlaceholders,
@@ -8,6 +9,7 @@ import {
   stripHtml,
   validatePlaceholders,
 } from "@/lib/ai/placeholders";
+import { buildTemplateText } from "@/lib/ai/template";
 import { SAMPLE_PM24 } from "@/lib/model/constants";
 import { computeSwaps } from "@/lib/model/swaps";
 
@@ -21,7 +23,9 @@ describe("placeholders and validation", () => {
     expect(validatePlaceholders(VALID_TEMPLATE)).toBe(true);
   });
 
-  it("rejects invented digits, missing placeholders, unknown tokens, and HTML", () => {
+  it("rejects invented digits, missing placeholders, unknown tokens, empty text, and HTML", () => {
+    expect(validatePlaceholders("")).toBe(false);
+    expect(validatePlaceholders("   ")).toBe(false);
     expect(validatePlaceholders(`${VALID_TEMPLATE} Save 95 percent!`)).toBe(
       false
     );
@@ -39,6 +43,9 @@ describe("placeholders and validation", () => {
       expect(filled).not.toContain(token);
     }
     expect(filled).toContain("µg/m³");
+    expect(buildPlaceholderValues([], SAMPLE_PM24)["{{SAVE_WALK}}"]).toBe(
+      "0–0 µg"
+    );
   });
 });
 
@@ -156,6 +163,63 @@ describe("explain() and fallback safety", () => {
     );
     expect(injected.text).not.toContain("999");
     expect(clean.usedAI).toBe(false);
+
+    expect(
+      buildTemplateText(swaps, "12345!!!", SAMPLE_PM24, "default", 0)
+    ).toContain("your city");
+  });
+
+  it("callGemini handles missing key, HTTP error, oversized body, invalid envelope/payload, and custom model", async () => {
+    delete process.env.GEMINI_API_KEY;
+    await expect(callGemini("hello")).rejects.toThrow("MISSING_GEMINI_KEY");
+
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_MODEL = "gemini-custom";
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("err", { status: 503 }))
+    );
+    await expect(callGemini("hello")).rejects.toThrow("GEMINI_HTTP_503");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("x".repeat(17_000), { status: 200 }))
+    );
+    await expect(callGemini("hello")).rejects.toThrow(
+      "GEMINI_RESPONSE_TOO_LARGE"
+    );
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ candidates: [] }), { status: 200 })
+      )
+    );
+    await expect(callGemini("hello")).rejects.toThrow(
+      "GEMINI_ENVELOPE_INVALID"
+    );
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [{ text: JSON.stringify({ text: "short" }) }],
+                  },
+                },
+              ],
+            }),
+            { status: 200 }
+          )
+      )
+    );
+    await expect(callGemini("hello")).rejects.toThrow("GEMINI_PAYLOAD_INVALID");
   });
 });
 

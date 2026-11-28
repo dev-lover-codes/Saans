@@ -54,6 +54,19 @@ describe("bounded rate limiter", () => {
     clock += 61_000;
     limiter.check("10.0.0.5");
     expect(limiter.size()).toBe(1);
+
+    // Purge with mixed expired + fresh entries hits the `buckets.set(k, fresh)` branch
+    let longClock = 0;
+    const longWin = createRateLimiter({
+      limit: 5,
+      windowMs: 120_000,
+      maxKeys: 5,
+      now: () => longClock,
+    });
+    longWin.check("10.0.0.9");
+    longClock += 61_000;
+    longWin.check("10.0.0.10");
+    expect(longWin.size()).toBe(2);
   });
 });
 
@@ -132,5 +145,53 @@ describe("guardRequest", () => {
     });
     expect(res413.ok).toBe(false);
     if (!res413.ok) expect(res413.response.status).toBe(413);
+
+    // Malformed Origin header -> 403
+    const badOrigin = new Request("http://localhost:3000/api/explain", {
+      method: "POST",
+      headers: {
+        "user-agent": "Vitest/1.0",
+        host: "localhost:3000",
+        origin: "not-a-valid-url",
+        "content-type": "application/json",
+      },
+    });
+    expect(
+      guardRequest(badOrigin, {
+        limiter,
+        maxBodyBytes: 4096,
+        requireSameOrigin: true,
+      }).ok
+    ).toBe(false);
+
+    // Valid and invalid NEXT_PUBLIC_SITE_URL
+    const prevSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    process.env.NEXT_PUBLIC_SITE_URL = "not-a-url";
+    const siteReq = new Request("http://internal/api/explain", {
+      method: "POST",
+      headers: {
+        "user-agent": "Vitest/1.0",
+        origin: "https://saans.example",
+        "content-type": "application/json",
+      },
+    });
+    expect(
+      guardRequest(siteReq, {
+        limiter,
+        maxBodyBytes: 4096,
+        requireSameOrigin: true,
+      }).ok
+    ).toBe(false);
+
+    process.env.NEXT_PUBLIC_SITE_URL = "https://saans.example";
+    expect(
+      guardRequest(siteReq, {
+        limiter,
+        maxBodyBytes: 4096,
+        requireSameOrigin: true,
+      }).ok
+    ).toBe(true);
+    if (prevSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl;
   });
 });

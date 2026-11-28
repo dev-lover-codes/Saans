@@ -71,4 +71,39 @@ describe("initFogProgram", () => {
     );
     expect(initFogProgram(canvas)).toBeNull();
   });
+
+  it("returns null on getContext throw, null program, null shader, or link failure", () => {
+    const canvas = document.createElement("canvas");
+    vi.spyOn(canvas, "getContext").mockImplementation(() => {
+      throw new Error("no gl");
+    });
+    expect(initFogProgram(canvas)).toBeNull();
+
+    const baseGl = {
+      VERTEX_SHADER: 1,
+      FRAGMENT_SHADER: 2,
+      COMPILE_STATUS: 3,
+      LINK_STATUS: 4,
+      createProgram: vi.fn<() => unknown>(() => null),
+      createShader: vi.fn<() => unknown>(() => null),
+      shaderSource: vi.fn(),
+      compileShader: vi.fn(),
+      getShaderParameter: vi.fn(() => true),
+      getShaderInfoLog: vi.fn(() => null),
+      deleteShader: vi.fn(),
+      attachShader: vi.fn(),
+      linkProgram: vi.fn(),
+      getProgramParameter: vi.fn(() => false),
+    };
+    vi.spyOn(canvas, "getContext").mockReturnValue(
+      baseGl as unknown as RenderingContext
+    );
+    expect(initFogProgram(canvas)).toBeNull();
+
+    baseGl.createProgram.mockReturnValue({});
+    expect(initFogProgram(canvas)).toBeNull();
+
+    baseGl.createShader.mockReturnValue({});
+    expect(initFogProgram(canvas)).toBeNull();
+  });
 });

@@ -40,6 +40,21 @@ describe("useClock", () => {
 
     expect(tickSpy).toHaveBeenCalled();
     expect(document.documentElement.style.getPropertyValue("--k")).not.toBe("");
+
+    Object.defineProperty(document, "hidden", {
+      value: true,
+      configurable: true,
+    });
+    act(() => {
+      const cb = rafCallbacks.shift();
+      cb?.(32);
+    });
+    expect(tickSpy).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, "hidden", {
+      value: false,
+      configurable: true,
+    });
+
     unsubscribe();
     unmount();
   });

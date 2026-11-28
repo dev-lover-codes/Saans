@@ -23,10 +23,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Reading headers() opts layout SSR into reading the per-request x-nonce for Next scripts.
+  await headers();
 
   return (
-    <html lang="en" data-csp-nonce={nonce ? "active" : undefined}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

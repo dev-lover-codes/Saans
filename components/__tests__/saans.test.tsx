@@ -128,6 +128,17 @@ describe("Saans UI components", () => {
       />
     );
     expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(3);
+
+    rerender(
+      <TodayCard
+        pm24={SAMPLE_PM24}
+        startHour={0}
+        source="Sample"
+        place="Sample"
+        windowLength={99}
+      />
+    );
+    expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(24);
   });
 
   it("WindowOracle updates window duration on select change", async () => {
@@ -214,6 +225,16 @@ describe("Saans UI components", () => {
 
     await user.click(exploreBtn);
     await user.click(screen.getByRole("link", { name: /Today's air/i }));
+    expect(exploreBtn).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(exploreBtn);
+    await user.click(screen.getByRole("link", { name: /The Breath Budget/i }));
+    await user.click(exploreBtn);
+    await user.click(screen.getByRole("link", { name: /Small swaps/i }));
+    await user.click(exploreBtn);
+    await user.click(
+      screen.getByRole("link", { name: /Home & street playbook/i })
+    );
     expect(exploreBtn).toHaveAttribute("aria-expanded", "false");
   });
 });
