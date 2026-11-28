@@ -1,0 +1,165 @@
+.cityform {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.cityfield {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hhfield {
+  flex: 1 1 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cityfield label,
+.hhfield label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #f6efe4;
+}
+
+.cityform input,
+.cityform select {
+  width: 100%;
+  min-height: 48px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+}
+
+.cityform select option {
+  background: #1d1a16;
+  color: #f6efe4;
+}
+
+.cityform input::placeholder {
+  color: rgba(246, 239, 228, 0.78);
+}
+
+.btn {
+  background: var(--rust-soft);
+  color: #1a0e05;
+  border: 0;
+  border-radius: 14px;
+  padding: 13px 22px;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+
+.btn:hover {
+  background: #e08040;
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.status {
+  margin-top: 12px;
+  font-size: 14px;
+  min-height: 1.4em;
+  color: #f6efe4;
+}
+
+.status.warn {
+  color: #ffd9a8;
+}
+
+.sun {
+  position: absolute;
+  z-index: 1;
+  width: clamp(90px, 16vw, 200px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  right: 12%;
+  top: 26%;
+  background: radial-gradient(
+    circle,
+    #fff6dc 0,
+    #ffd9a0 45%,
+    rgba(255, 200, 130, 0) 72%
+  );
+  filter: blur(1px);
+  opacity: calc(0.35 + var(--sk, 0) * 0.65);
+  transform: translateY(calc((1 - var(--sk, 0)) * 50px));
+  pointer-events: none;
+}
+
+.haze {
+  position: absolute;
+  z-index: 3;
+  left: -10%;
+  right: -10%;
+  height: 34%;
+  bottom: 12%;
+  background:
+    radial-gradient(
+      60% 100% at 30% 100%,
+      rgba(190, 140, 80, 0.55),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 100% at 75% 100%,
+      rgba(150, 105, 60, 0.5),
+      transparent 70%
+    );
+  opacity: calc(1 - var(--sk, 0));
+  filter: blur(14px);
+  animation: drift 22s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.haze.b {
+  bottom: 30%;
+  height: 28%;
+  animation-duration: 30s;
+  animation-direction: alternate-reverse;
+  opacity: calc((1 - var(--sk, 0)) * 0.7);
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-4%);
+  }
+  to {
+    transform: translateX(4%);
+  }
+}
+
+.birds {
+  position: absolute;
+  z-index: 3;
+  top: 20%;
+  left: 0;
+  width: 100%;
+  height: 12%;
+  opacity: calc(var(--sk, 0));
+  pointer-events: none;
+}
+
+.birds path {
+  fill: none;
+  stroke: #1d1a16;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

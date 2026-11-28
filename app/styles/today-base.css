@@ -1,0 +1,148 @@
+/* SECTIONS */
+section {
+  position: relative;
+  padding: 110px 0;
+}
+
+.today {
+  background: var(--paper);
+}
+
+.head {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 46px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 28px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: linear-gradient(160deg, #2a2119, #17120d);
+  color: #f6efe4;
+  border-radius: 28px;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(40, 25, 10, 0.25);
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(200, 102, 42, 0.55),
+    transparent 70%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.statrow {
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  position: relative;
+  z-index: 1;
+}
+
+.stat b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.stat span {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 190px;
+  position: relative;
+  z-index: 1;
+  padding-top: 10px;
+}
+
+.bar {
+  flex: 1;
+  border-radius: 6px 6px 2px 2px;
+  min-height: 4px;
+  transform-origin: bottom;
+  transform: scaleY(0);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+}
+
+.chart.in .bar {
+  transform: scaleY(1);
+}
+
+.bar.best {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.axis {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.82;
+  position: relative;
+  z-index: 1;
+}
+
+.axis span {
+  flex: 1;
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin-top: 14px;
+  position: relative;
+  z-index: 1;
+  opacity: 0.92;
+}
+
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+details.tbl {
+  margin-top: 14px;
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+}

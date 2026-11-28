@@ -1,0 +1,72 @@
+/* HOW accordion */
+.how {
+  background: var(--paper2);
+}
+
+.acc {
+  border-top: 1px solid var(--line);
+}
+
+.acc-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.acc-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  padding: 22px 0;
+  min-height: 64px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.acc-num {
+  font-family: var(--serif);
+  font-size: clamp(44px, 8vw, 96px);
+  line-height: 1;
+  color: var(--rust);
+  min-width: 1.6ch;
+  transition: transform 0.35s;
+}
+
+.acc-t {
+  font-family: var(--serif);
+  font-size: clamp(22px, 3vw, 34px);
+}
+
+.acc-row.open .acc-num {
+  transform: translateX(8px);
+}
+
+.acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.acc-row.open .acc-panel {
+  grid-template-rows: 1fr;
+}
+
+.acc-panel > div {
+  overflow: hidden;
+}
+
+.acc-panel p {
+  padding: 0 0 26px calc(1.6ch + 24px);
+  color: var(--muted);
+  max-width: 70ch;
+  font-size: 17px;
+}
+
+@media (max-width: 640px) {
+  .acc-panel p {
+    padding-left: 0;
+  }
+}
