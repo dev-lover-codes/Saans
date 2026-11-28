@@ -22,7 +22,8 @@ export const HOUSEHOLDS: Record<HouseholdType, HouseholdProfile> = {
   "school-family": {
     id: "school-family",
     label: "School family (3h outside)",
-    summary: "Morning school run (7–8am), afternoon pickup (3pm) and outdoor play.",
+    summary:
+      "Morning school run (7–8am), afternoon pickup (3pm) and outdoor play.",
     fixedOutdoorHours: [7, 15],
     shiftableOutdoorHour: 16,
   },

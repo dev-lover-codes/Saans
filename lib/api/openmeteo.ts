@@ -36,7 +36,10 @@ async function fetchJsonWithTimeout(
       next: { revalidate: revalidateSeconds },
     });
     if (!res.ok) {
-      throw new UpstreamError("UPSTREAM_HTTP", `Upstream returned ${res.status}`);
+      throw new UpstreamError(
+        "UPSTREAM_HTTP",
+        `Upstream returned ${res.status}`
+      );
     }
     return await res.json();
   } catch (err) {

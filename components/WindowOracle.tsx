@@ -46,9 +46,7 @@ export function WindowOracle({
       <select
         id="oLen"
         value={lengthHours}
-        onChange={(e) =>
-          handleChange(Number.parseInt(e.target.value, 10) || 2)
-        }
+        onChange={(e) => handleChange(Number.parseInt(e.target.value, 10) || 2)}
       >
         <option value={1}>1 hour (walk, errand)</option>
         <option value={2}>2 hours (school run + play)</option>

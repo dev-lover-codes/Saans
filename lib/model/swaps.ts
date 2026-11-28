@@ -2,59 +2,62 @@ import { RANGE } from "@/lib/model/constants";
 import { baselinePlan, dayDose } from "@/lib/model/dose";
 import { assertValidPm24 } from "@/lib/model/errors";
 import { formatHourLabel, peakHours } from "@/lib/model/windows";
-import type { HouseholdType, SwapResult } from "@/lib/schemas/domain";
+import type { HouseholdType, SwapId, SwapResult } from "@/lib/schemas/domain";
 
 export interface SwapsSummary {
   readonly baselineDose: number;
   readonly swaps: readonly SwapResult[];
 }
 
-/**
- * Formats a microgram saving as a ±25% uncertainty range string (`lo–hi`).
- */
+const PEAK_WINDOW_HOURS = 4;
+
+/** Formats a microgram saving as a ±25% uncertainty range string (`lo–hi`). */
 export function formatRange(savedMicrograms: number): string {
   const safe = Math.max(0, savedMicrograms);
-  const low = Math.max(0, Math.round(safe * (1 - RANGE)));
-  const high = Math.round(safe * (1 + RANGE));
-  return `${low}–${high}`;
+  return `${Math.max(0, Math.round(safe * (1 - RANGE)))}–${Math.round(safe * (1 + RANGE))}`;
 }
 
-function toRange(savedMicrograms: number): { low: number; high: number } {
-  const safe = Math.max(0, savedMicrograms);
+function makeSwap(
+  id: SwapId,
+  title: string,
+  description: string,
+  why: string,
+  saved: number
+): SwapResult {
+  const safe = Math.max(0, saved);
   return {
+    id,
+    title,
+    description,
+    why,
+    savedMicrograms: safe,
     low: Math.max(0, Math.round(safe * (1 - RANGE))),
     high: Math.round(safe * (1 + RANGE)),
   };
 }
 
-function findCleanestAvailableHour(
+function cleanestAvailableHour(
   pm24: readonly number[],
-  fixedOutdoorHours: readonly number[],
+  fixedHours: readonly number[],
   currentHour: number
 ): number {
-  const fixedSet = new Set(fixedOutdoorHours);
-  let bestHour = currentHour;
+  const fixed = new Set(fixedHours);
+  let best = currentHour;
   let bestPm = pm24[currentHour] ?? Number.POSITIVE_INFINITY;
-
   for (let h = 0; h < 24; h++) {
-    if (fixedSet.has(h)) continue;
+    if (fixed.has(h)) continue;
     const val = pm24[h] ?? Number.POSITIVE_INFINITY;
     if (val < bestPm) {
       bestPm = val;
-      bestHour = h;
+      best = h;
     }
   }
-
-  return bestHour;
+  return best;
 }
 
 /**
- * Computes four independent daily swaps, each compared against the baseline on its own
- * so savings are never double-counted.
- *
- * @param pm24 24 hourly PM2.5 values (µg/m³)
- * @param household Household routine profile
- * @param startHour Clock hour (0–23) corresponding to index 0 of `pm24`
+ * Computes four independent daily swaps, each compared against the baseline
+ * on its own so savings are never double-counted.
  */
 export function computeSwaps(
   pm24: readonly number[],
@@ -62,94 +65,64 @@ export function computeSwaps(
   startHour = 0
 ): SwapsSummary {
   assertValidPm24(pm24);
-
   const base = baselinePlan(pm24, household);
   const baselineDose = dayDose(base);
-  const peak = peakHours(pm24, 4);
-
-  const cleanestHour = findCleanestAvailableHour(
+  const peak = peakHours(pm24, PEAK_WINDOW_HOURS);
+  const cleanHr = cleanestAvailableHour(
     pm24,
     base.fixedOutdoorHours,
     base.shiftableOutdoorHour
   );
 
-  const walkSaved = Math.max(
-    0,
+  const oldPm = Math.round(pm24[base.shiftableOutdoorHour] ?? 0);
+  const cleanPm = Math.round(pm24[cleanHr] ?? 0);
+  const walkSaved =
+    baselineDose - dayDose({ ...base, shiftableOutdoorHour: cleanHr });
+  const closeSaved =
     baselineDose -
-      dayDose({
-        ...base,
-        shiftableOutdoorHour: cleanestHour,
-      })
-  );
+    dayDose({
+      ...base,
+      closePeak: true,
+      peakFrom: peak.start,
+      peakTo: peak.start + PEAK_WINDOW_HOURS,
+    });
+  const purifierSaved = baselineDose - dayDose({ ...base, purifier: true });
+  const maskSaved = baselineDose - dayDose({ ...base, mask: true });
 
-  const closeSaved = Math.max(
-    0,
-    baselineDose -
-      dayDose({
-        ...base,
-        closePeak: true,
-        peakFrom: peak.start,
-        peakTo: peak.start + 4,
-      })
-  );
+  const walkLabel = formatHourLabel(startHour + cleanHr);
+  const peakRange = `${formatHourLabel(startHour + peak.start)}–${formatHourLabel(startHour + peak.start + PEAK_WINDOW_HOURS)}`;
 
-  const purifierSaved = Math.max(
-    0,
-    baselineDose -
-      dayDose({
-        ...base,
-        purifier: true,
-      })
-  );
-
-  const maskSaved = Math.max(
-    0,
-    baselineDose -
-      dayDose({
-        ...base,
-        mask: true,
-      })
-  );
-
-  const walkRange = toRange(walkSaved);
-  const closeRange = toRange(closeSaved);
-  const purifierRange = toRange(purifierSaved);
-  const maskRange = toRange(maskSaved);
-
-  const swaps: SwapResult[] = [
-    {
-      id: "shiftWalk",
-      title: "Shift the walk",
-      description: `Move your flexible outing to ${formatHourLabel(startHour + cleanestHour)}, the cleanest hour.`,
-      savedMicrograms: walkSaved,
-      low: walkRange.low,
-      high: walkRange.high,
-    },
-    {
-      id: "closeAtPeak",
-      title: "Close up at the peak",
-      description: `Keep windows shut ${formatHourLabel(startHour + peak.start)}–${formatHourLabel(startHour + peak.start + 4)}.`,
-      savedMicrograms: closeSaved,
-      low: closeRange.low,
-      high: closeRange.high,
-    },
-    {
-      id: "purifier",
-      title: "Run a purifier",
-      description: "Indoor air cleaner all day (lowers indoor share).",
-      savedMicrograms: purifierSaved,
-      low: purifierRange.low,
-      high: purifierRange.high,
-    },
-    {
-      id: "mask",
-      title: "Fitted mask outside",
-      description: "Well-fitted N95-type mask for your outdoor trips.",
-      savedMicrograms: maskSaved,
-      low: maskRange.low,
-      high: maskRange.high,
-    },
-  ];
-
-  return { baselineDose, swaps };
+  return {
+    baselineDose,
+    swaps: [
+      makeSwap(
+        "shiftWalk",
+        "Shift the walk",
+        `Move your flexible outing to ${walkLabel}, the cleanest hour.`,
+        `Why this works: ${walkLabel} is about ${cleanPm} µg/m³ instead of ${oldPm} µg/m³, saving ${formatRange(walkSaved)} µg.`,
+        walkSaved
+      ),
+      makeSwap(
+        "closeAtPeak",
+        "Close up at the peak",
+        `Keep windows shut ${peakRange}.`,
+        `Why this works: shutting windows during the ${Math.round(peak.mean)} µg/m³ peak cuts indoor smoke by ${formatRange(closeSaved)} µg.`,
+        closeSaved
+      ),
+      makeSwap(
+        "purifier",
+        "Run a purifier",
+        "Indoor air cleaner all day (lowers indoor share).",
+        `Why this works: cleaning indoor air across resting hours removes ${formatRange(purifierSaved)} µg a day.`,
+        purifierSaved
+      ),
+      makeSwap(
+        "mask",
+        "Fitted mask outside",
+        "Well-fitted N95-type mask for your outdoor trips.",
+        `Why this works: walking breathes twice as fast as resting; a fitted mask saves ${formatRange(maskSaved)} µg outside.`,
+        maskSaved
+      ),
+    ],
+  };
 }

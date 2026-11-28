@@ -1,30 +1,32 @@
 import { z } from "zod";
-import { SwapIdSchema, type SwapId, type SwapResult } from "@/lib/schemas/domain";
+import {
+  SwapIdSchema,
+  type SwapId,
+  type SwapResult,
+} from "@/lib/schemas/domain";
 
 export const PlaybookGroupSchema = z.enum([
-  "Indoor air",
-  "Daily routine",
-  "Sustainable swaps",
+  "Indoor air hacks",
+  "Low-emission daily routines",
+  "Sustainable alternatives",
 ]);
 
-export const PlaybookTipSchema = z
-  .object({
-    id: z.string().min(1),
-    group: PlaybookGroupSchema,
-    title: z.string().min(3).max(80),
-    detail: z.string().min(10).max(260),
-    relatedSwap: SwapIdSchema,
-    freeFirst: z.boolean(),
-    safetyNote: z.string().max(180).optional(),
-  })
-  .strict();
+export const PlaybookTipSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  group: PlaybookGroupSchema,
+  title: z.string().min(3).max(80),
+  detail: z.string().min(10).max(200),
+  relatedSwap: SwapIdSchema,
+  freeFirst: z.boolean(),
+  safetyNote: z.string().max(180).optional(),
+});
 
 export type PlaybookTip = z.infer<typeof PlaybookTipSchema>;
 
 const RAW_TIPS: PlaybookTip[] = [
   {
     id: "seal-gaps",
-    group: "Indoor air",
+    group: "Indoor air hacks",
     title: "Seal door gaps with a rolled towel",
     detail:
       "During peak hours, a damp or rolled towel under outer doors cuts smoky drafts for free.",
@@ -33,28 +35,28 @@ const RAW_TIPS: PlaybookTip[] = [
   },
   {
     id: "exhaust-cooking",
-    group: "Indoor air",
+    group: "Indoor air hacks",
     title: "Cook with the exhaust fan or cross-vent",
     detail:
-      "Frying and tadka add indoor PM2.5 fast; run the chimney or open a kitchen vent while cooking, then shut it.",
+      "Frying adds indoor PM2.5 quickly; run the exhaust vent while cooking, then shut windows again.",
     relatedSwap: "closeAtPeak",
     freeFirst: true,
   },
   {
     id: "damp-mop",
-    group: "Indoor air",
+    group: "Indoor air hacks",
     title: "Damp-mop instead of dry sweeping",
     detail:
-      "Dry brooms kick settled fine dust back into breathing height. A wet cloth keeps floors clean without plumes.",
+      "Dry brooms kick settled dust back into breathing height. A wet cloth cleans without plumes.",
     relatedSwap: "purifier",
     freeFirst: true,
   },
   {
     id: "clean-room",
-    group: "Indoor air",
+    group: "Indoor air hacks",
     title: "Make one sleeping clean room",
     detail:
-      "Keep one bedroom closed with a purifier or DIY box-fan MERV-13 filter so lungs recover overnight.",
+      "Keep one bedroom closed with a purifier or DIY box-fan filter so lungs recover overnight.",
     relatedSwap: "purifier",
     freeFirst: false,
     safetyNote:
@@ -62,16 +64,16 @@ const RAW_TIPS: PlaybookTip[] = [
   },
   {
     id: "shift-exercise",
-    group: "Daily routine",
+    group: "Low-emission daily routines",
     title: "Move hard exercise indoors on severe days",
     detail:
-      "Fast breathing pulls more PM2.5 deep into lungs; swap outdoor runs for indoor stretches when levels spike.",
+      "Fast breathing pulls more PM2.5 deep into lungs; swap outdoor runs for indoor stretches on peaks.",
     relatedSwap: "shiftWalk",
     freeFirst: true,
   },
   {
     id: "quiet-lanes",
-    group: "Daily routine",
+    group: "Low-emission daily routines",
     title: "Walk lanes away from main roads",
     detail:
       "Side streets one block off traffic carry noticeably lower tailpipe dust than highway footpaths.",
@@ -80,19 +82,19 @@ const RAW_TIPS: PlaybookTip[] = [
   },
   {
     id: "carpool-transit",
-    group: "Sustainable swaps",
+    group: "Sustainable alternatives",
     title: "Bus, metro, or cycle for short trips",
     detail:
-      "Sharing the school run or taking metro/cycle instead of a two-wheeler cuts tailpipe exhaust for the whole street.",
+      "Sharing the school run or taking metro/cycle instead of a two-wheeler cuts tailpipe exhaust.",
     relatedSwap: "mask",
     freeFirst: true,
   },
   {
     id: "no-burning-clean-fuel",
-    group: "Sustainable swaps",
+    group: "Sustainable alternatives",
     title: "Use LPG or induction — never burn waste",
     detail:
-      "Burning dry leaves or solid fuel spikes local winter smog. Switch to clean cooking fuel and report open burning.",
+      "Burning dry leaves or solid fuel spikes local winter smog. Use clean cooking fuel instead.",
     relatedSwap: "closeAtPeak",
     freeFirst: true,
   },
@@ -100,6 +102,7 @@ const RAW_TIPS: PlaybookTip[] = [
 
 export const PLAYBOOK_TIPS: readonly PlaybookTip[] = z
   .array(PlaybookTipSchema)
+  .max(20)
   .parse(RAW_TIPS);
 
 export type ImpactTier = "small" | "medium" | "large";

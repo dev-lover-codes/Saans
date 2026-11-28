@@ -41,8 +41,8 @@ export function ExplainPanel({ state, onExplain }: ExplainPanelProps) {
         ) : (
           <p className="note">
             Click &ldquo;Explain it simply&rdquo; for a short family summary of
-            these numbers. All numbers come from the Breath Budget engine — never
-            invented by AI.
+            these numbers. All numbers come from the Breath Budget engine —
+            never invented by AI.
           </p>
         )}
       </div>

@@ -1,21 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Colony } from "@/components/Colony";
-import { ExplainPanel } from "@/components/ExplainPanel";
 import { FinalCta } from "@/components/FinalCta";
 import { Hero } from "@/components/Hero";
 import { HowAccordion } from "@/components/HowAccordion";
 import { Nav } from "@/components/Nav";
 import { Playbook } from "@/components/Playbook";
 import { SwapStory } from "@/components/SwapStory";
-import { TodayCard } from "@/components/TodayCard";
-import { WindowOracle } from "@/components/WindowOracle";
-import { useAirData } from "@/hooks/useAirData";
-import { useClock } from "@/hooks/useClock";
-import { useExplain } from "@/hooks/useExplain";
-import { computeSwaps } from "@/lib/model/swaps";
+import { TodaySection } from "@/components/TodaySection";
+import { useSaansState } from "@/hooks/useSaansState";
+import { getHouseholdProfile } from "@/lib/model/household";
 
 const FogCanvas = dynamic(
   () => import("@/components/FogCanvas").then((m) => m.FogCanvas),
@@ -39,44 +35,27 @@ interface SaansAppProps {
   readonly footerSlot: ReactNode;
 }
 
-/** Client coordinator linking the single clock, live air forecast, and Breath Budget UI. */
+/** Pure layout shell composing the Smog Sky sections from useSaansState. */
 export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
-  const { targetK, setTargetK, reducedMotion, subscribe } = useClock(1);
   const {
+    targetK,
+    setTargetK,
+    reducedMotion,
+    subscribe,
     cityInput,
     setCityInput,
     household,
     setHousehold,
     air,
     searchCity,
-  } = useAirData(setTargetK);
-  const { explainState, requestExplanation } = useExplain();
-  const [windowLength, setWindowLength] = useState<number>(2);
+    explainState,
+    requestExplanation,
+    windowLength,
+    setWindowLength,
+    swaps,
+  } = useSaansState();
 
-  const { swaps } = computeSwaps(air.pm24, household, air.startHour);
-
-  useEffect(() => {
-    const els = Array.from(document.querySelectorAll(".rv"));
-    if (reducedMotion || typeof IntersectionObserver === "undefined") {
-      els.forEach((el) => el.classList.add("in"));
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("in");
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [reducedMotion]);
+  const profile = getHouseholdProfile(household);
 
   return (
     <>
@@ -102,57 +81,32 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
           fogSlot={<FogCanvas subscribe={subscribe} />}
         />
 
-        <section className="today" id="today" aria-labelledby="todayH">
-          <div className="wrap">
-            <div className="head rv">
-              <p className="eyebrow">01 · Today</p>
-              <h2 id="todayH">
-                The next 24 hours, in <em>your</em> city.
-              </h2>
-              <p className="lede">
-                Each bar is one hour of PM2.5 (tiny dust that goes deep into
-                lungs). The white outline marks your best window to go outside.
-              </p>
-            </div>
-
-            <div className="grid2">
-              <TodayCard
-                pm24={air.pm24}
-                startHour={air.startHour}
-                source={air.source}
-                place={air.place}
-                windowLength={windowLength}
-                groundStation={air.groundStation}
-                liveAqi={air.liveAqi}
-                waqi={air.waqi}
-              />
-              <WindowOracle
-                pm24={air.pm24}
-                startHour={air.startHour}
-                lengthHours={windowLength}
-                onLengthHoursChange={setWindowLength}
-              />
-            </div>
-
-            <ExplainPanel
-              state={explainState}
-              onExplain={() =>
-                requestExplanation({
-                  place: air.place,
-                  household,
-                  pm24: air.pm24,
-                  startHour: air.startHour,
-                })
-              }
-            />
-          </div>
-        </section>
+        <TodaySection
+          air={air}
+          profile={profile}
+          household={household}
+          windowLength={windowLength}
+          onWindowLengthChange={setWindowLength}
+          explainState={explainState}
+          onExplain={() =>
+            requestExplanation({
+              place: air.place,
+              household,
+              pm24: air.pm24,
+              startHour: air.startHour,
+            })
+          }
+        />
 
         <HowAccordion />
 
         <SwapStory swaps={swaps} reducedMotion={reducedMotion} />
 
-        <Playbook swaps={swaps} />
+        <Playbook
+          swaps={swaps}
+          place={air.place}
+          householdLabel={profile.label}
+        />
 
         {benefitsSlot}
 

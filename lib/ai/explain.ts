@@ -36,7 +36,7 @@ function buildSafePrompt(
   return [
     "Write a warm, plain-English summary (grade 6 reading level, max 120 words) explaining daily PM2.5 breath-budget swaps for a family.",
     "STRICT RULES:",
-    "1. Return ONLY JSON matching {\"text\": \"...\"}.",
+    '1. Return ONLY JSON matching {"text": "..."}.',
     "2. Do NOT write ANY digits or numbers anywhere (not even 1, 2, 24, or 95). Write N-ninety-five or fitted mask in words if mentioned.",
     `3. You MUST include ALL of these exact placeholders verbatim: ${placeholders}.`,
     "4. Do NOT include any other {{...}} tokens or HTML tags.",

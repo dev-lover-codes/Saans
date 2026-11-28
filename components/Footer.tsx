@@ -33,8 +33,7 @@ export function Footer() {
           </p>
           <p style={{ marginTop: "12px" }}>
             <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>{" "}
-            (CC BY 4.0). Real-time station AQI via{" "}
-            <a href="https://waqi.info/">World Air Quality Index Project</a>.
+            (CC BY 4.0). Free for non-commercial use.
           </p>
         </div>
 

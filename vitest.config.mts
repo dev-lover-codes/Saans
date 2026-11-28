@@ -11,10 +11,28 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
-      include: ["lib/**/*.ts"],
-      exclude: ["lib/**/__tests__/**", "lib/**/index.ts"],
+      include: [
+        "lib/**/*.ts",
+        "hooks/**/*.ts",
+        "components/**/*.tsx",
+        "app/api/**/*.ts",
+      ],
+      // Pure Next.js page/layout/metadata wrappers have no runtime logic to unit test.
+      exclude: [
+        "**/__tests__/**",
+        "**/index.ts",
+        "app/layout.tsx",
+        "app/page.tsx",
+        "app/robots.ts",
+        "app/sitemap.ts",
+        "app/manifest.ts",
+        "app/opengraph-image.tsx",
+      ],
       thresholds: {
         lines: 90,
+        functions: 90,
+        branches: 85,
+        statements: 90,
       },
     },
   },

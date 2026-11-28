@@ -63,7 +63,10 @@ export function fillPlaceholders(
   return output;
 }
 
-function formatSwapRange(swaps: readonly SwapResult[], id: SwapResult["id"]): string {
+function formatSwapRange(
+  swaps: readonly SwapResult[],
+  id: SwapResult["id"]
+): string {
   const found = swaps.find((s) => s.id === id);
   if (!found) return "0–0";
   return `${found.low}–${found.high}`;

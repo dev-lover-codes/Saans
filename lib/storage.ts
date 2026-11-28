@@ -3,12 +3,10 @@ import { HouseholdSchema, type HouseholdType } from "@/lib/schemas/domain";
 
 const STORAGE_KEY = "saans.prefs.v1";
 
-const PrefsSchema = z
-  .object({
-    city: z.string().trim().min(2).max(60).optional(),
-    household: HouseholdSchema.default("default"),
-  })
-  .strict();
+const PrefsSchema = z.strictObject({
+  city: z.string().trim().min(2).max(60).optional(),
+  household: HouseholdSchema.default("default"),
+});
 
 export type UserPrefs = z.infer<typeof PrefsSchema>;
 

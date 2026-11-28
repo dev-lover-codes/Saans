@@ -1,14 +1,16 @@
-/**
- * Simple in-memory sliding-window rate limiter keyed by IP.
- *
- * Note: State resets on serverless cold starts, which is acceptable for
- * Vercel Hobby tier. Requests are additionally checked for basic header/size
- * sanity via `checkRequestGuards`.
- */
+import { isIP } from "node:net";
 
+/**
+ * In-memory sliding-window rate limiter keyed by IP.
+ *
+ * Bounded at `maxKeys` (default 5000) with lazy 60s expiration purges inside
+ * `check()` so memory cannot grow unbounded. State resets on serverless cold
+ * starts (acceptable for Hobby tier).
+ */
 export interface RateLimitOptions {
   readonly limit: number;
   readonly windowMs: number;
+  readonly maxKeys?: number;
   readonly now?: () => number;
 }
 
@@ -20,17 +22,44 @@ export interface RateLimitResult {
 
 export interface RateLimiter {
   check(key: string): RateLimitResult;
+  size(): number;
   reset(): void;
 }
 
-/** Creates an in-memory sliding-window rate limiter. */
+const DEFAULT_MAX_KEYS = 5000;
+const PURGE_INTERVAL_MS = 60_000;
+
+/** Creates a bounded in-memory sliding-window rate limiter. */
 export function createRateLimiter(options: RateLimitOptions): RateLimiter {
-  const { limit, windowMs, now = () => Date.now() } = options;
+  const {
+    limit,
+    windowMs,
+    maxKeys = DEFAULT_MAX_KEYS,
+    now = () => Date.now(),
+  } = options;
   const buckets = new Map<string, number[]>();
+  let lastPurge = now();
+
+  function purgeExpired(current: number): void {
+    const cutoff = current - windowMs;
+    for (const [k, timestamps] of buckets) {
+      const fresh = timestamps.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) {
+        buckets.delete(k);
+      } else {
+        buckets.set(k, fresh);
+      }
+    }
+    lastPurge = current;
+  }
 
   return {
     check(key: string): RateLimitResult {
       const current = now();
+      if (current - lastPurge >= PURGE_INTERVAL_MS) {
+        purgeExpired(current);
+      }
+
       const cutoff = current - windowMs;
       const existing = buckets.get(key) ?? [];
       const active = existing.filter((ts) => ts > cutoff);
@@ -46,8 +75,18 @@ export function createRateLimiter(options: RateLimitOptions): RateLimiter {
         };
       }
 
+      if (!buckets.has(key) && buckets.size >= maxKeys) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          buckets.delete(oldestKey);
+        }
+      }
+
       active.push(current);
+      // Re-insert so insertion order tracks most recently active key
+      buckets.delete(key);
       buckets.set(key, active);
+
       return {
         allowed: true,
         remaining: Math.max(0, limit - active.length),
@@ -55,41 +94,33 @@ export function createRateLimiter(options: RateLimitOptions): RateLimiter {
       };
     },
 
+    size(): number {
+      return buckets.size;
+    },
+
     reset(): void {
       buckets.clear();
+      lastPurge = now();
     },
   };
 }
 
-/** Extracts a best-effort client IP from standard proxy headers without logging it. */
-export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  return realIp || "unknown";
-}
-
 /**
- * Secondary guard against malformed/abusive requests:
- * rejects missing/oversized User-Agent or oversized Content-Length (> 4 KB).
+ * Extracts a client IP without trusting spoofable client-supplied `x-forwarded-for`.
+ *
+ * Prefers `x-vercel-forwarded-for` (set by Vercel edge and stripped from client
+ * requests), then falls back to `x-real-ip`. Any value that fails `node:net`
+ * `isIP()` validation collapses to `"unknown"`.
  */
-export function checkRequestGuards(
-  request: Request,
-  maxBodyBytes = 4096
-): { ok: true } | { ok: false; status: 400 | 413; error: string } {
-  const ua = request.headers.get("user-agent");
-  if (!ua || ua.trim().length === 0 || ua.length > 512) {
-    return { ok: false, status: 400, error: "INVALID_USER_AGENT" };
+export function getClientIp(request: Request): string {
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  const candidate =
+    vercelForwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "";
+
+  if (!candidate || isIP(candidate) === 0) {
+    return "unknown";
   }
-  const contentLength = request.headers.get("content-length");
-  if (contentLength !== null) {
-    const bytes = Number.parseInt(contentLength, 10);
-    if (!Number.isFinite(bytes) || bytes < 0 || bytes > maxBodyBytes) {
-      return { ok: false, status: 413, error: "PAYLOAD_TOO_LARGE" };
-    }
-  }
-  return { ok: true };
+  return candidate;
 }

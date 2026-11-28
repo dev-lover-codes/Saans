@@ -28,15 +28,14 @@ export const SwapIdSchema = z.enum([
 export type SwapId = z.infer<typeof SwapIdSchema>;
 
 /** Output shape for a single swap calculation. */
-export const SwapResultSchema = z
-  .object({
-    id: SwapIdSchema,
-    title: z.string().min(1).max(80),
-    description: z.string().min(1).max(240),
-    savedMicrograms: z.number().finite().min(0),
-    low: z.number().int().min(0),
-    high: z.number().int().min(0),
-  })
-  .strict();
+export const SwapResultSchema = z.strictObject({
+  id: SwapIdSchema,
+  title: z.string().min(1).max(80),
+  description: z.string().min(1).max(200),
+  why: z.string().min(1).max(200).optional(),
+  savedMicrograms: z.number().finite().min(0),
+  low: z.number().int().min(0),
+  high: z.number().int().min(0),
+});
 
 export type SwapResult = z.infer<typeof SwapResultSchema>;

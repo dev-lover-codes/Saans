@@ -1,34 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
 
-const BASE_CITY_URL =
-  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261117_063252_b9f2fecf-9be0-485f-842f-3aa6bbc251f2.png&q=85";
+interface CityLayerProps {
+  readonly priority?: boolean;
+}
 
 /**
- * Decorative skyline layer with transparent sky.
- * If the external host ever fails, hides gracefully so sky + fog still render cleanly.
+ * Decorative self-hosted skyline silhouette layered behind atmospheric smog haze.
  */
-export function CityLayer() {
-  const [failed, setFailed] = useState(false);
-
+export function CityLayer({ priority = false }: CityLayerProps) {
   return (
     <div className="city" aria-hidden="true">
-      {!failed && (
-        <div className="cw">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            alt=""
-            decoding="async"
-            src={`${BASE_CITY_URL}&w=2000`}
-            srcSet={`${BASE_CITY_URL}&w=1200 1200w, ${BASE_CITY_URL}&w=2000 2000w`}
-            sizes="100vw"
-            width={2000}
-            height={1131}
-            onError={() => setFailed(true)}
-          />
-        </div>
-      )}
+      <div className="cw">
+        <Image
+          src="/images/city.webp"
+          alt=""
+          width={2000}
+          height={1131}
+          sizes="100vw"
+          priority={priority}
+        />
+      </div>
       <i className="haze2" />
     </div>
   );

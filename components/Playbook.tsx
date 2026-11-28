@@ -7,19 +7,21 @@ import type { SwapResult } from "@/lib/schemas/domain";
 
 interface PlaybookProps {
   readonly swaps: readonly SwapResult[];
+  readonly place: string;
+  readonly householdLabel: string;
 }
 
 const GROUPS: readonly PlaybookTip["group"][] = [
-  "Indoor air",
-  "Daily routine",
-  "Sustainable swaps",
+  "Indoor air hacks",
+  "Low-emission daily routines",
+  "Sustainable alternatives",
 ];
 
 /**
- * Practical free-first indoor hacks, daily routines, and low-emission swaps,
- * each tagged with a model-derived small / medium / large impact indicator.
+ * Practical free-first indoor air hacks, low-emission daily routines, and
+ * sustainable alternatives, each tagged with a model-derived impact tier.
  */
-export function Playbook({ swaps }: PlaybookProps) {
+export function Playbook({ swaps, place, householdLabel }: PlaybookProps) {
   return (
     <section className="playbook" id="playbook" aria-labelledby="playH">
       <div className="wrap">
@@ -27,8 +29,8 @@ export function Playbook({ swaps }: PlaybookProps) {
           <p className="eyebrow">04 · Home &amp; street playbook</p>
           <h2 id="playH">Practical hacks and cleaner habits.</h2>
           <p className="lede">
-            Free steps come first. Each card shows whether its linked swap has a
-            small, medium, or large effect in today&apos;s air.
+            Free steps come first for {place} ({householdLabel.toLowerCase()}).
+            Each tip shows its model-computed effect size and why it helps.
           </p>
         </div>
 
@@ -38,6 +40,7 @@ export function Playbook({ swaps }: PlaybookProps) {
               <h3>{groupName}</h3>
               {PLAYBOOK_TIPS.filter((t) => t.group === groupName).map((tip) => {
                 const tier = impactForSwap(swaps, tip.relatedSwap);
+                const linked = swaps.find((s) => s.id === tip.relatedSwap);
                 return (
                   <article key={tip.id} className="ptip">
                     <div className="ptip-head">
@@ -45,6 +48,7 @@ export function Playbook({ swaps }: PlaybookProps) {
                       <span className="chip">{tier} impact</span>
                     </div>
                     <p>{tip.detail}</p>
+                    {linked?.why && <p className="note">{linked.why}</p>}
                     {tip.safetyNote && (
                       <p className="ptip-safety">{tip.safetyNote}</p>
                     )}

@@ -1,19 +1,9 @@
 import { NextResponse } from "next/server";
-import { fetchApiNinjasAir } from "@/lib/api/apininjas";
-import { fetchGroundStation } from "@/lib/api/openaq";
-import {
-  CityNotFoundError,
-  fetchPm25,
-  geocodeCity,
-  UpstreamError,
-} from "@/lib/api/openmeteo";
-import {
-  checkRequestGuards,
-  createRateLimiter,
-  getClientIp,
-} from "@/lib/api/rateLimit";
-import { fetchWaqiAir } from "@/lib/api/waqi";
-import { DataGapError, pickWindow24 } from "@/lib/api/window24";
+import { buildAirResponse } from "@/lib/api/airService";
+import { guardRequest } from "@/lib/api/guard";
+import { CityNotFoundError, UpstreamError } from "@/lib/api/openmeteo";
+import { createRateLimiter } from "@/lib/api/rateLimit";
+import { DataGapError } from "@/lib/api/window24";
 import { CityQuerySchema } from "@/lib/schemas/openmeteo";
 
 export const dynamic = "force-dynamic";
@@ -23,92 +13,50 @@ export const airRateLimiter = createRateLimiter({
   windowMs: 60_000,
 });
 
-export async function GET(request: Request): Promise<NextResponse> {
-  const guard = checkRequestGuards(request);
-  if (!guard.ok) {
-    return NextResponse.json({ error: guard.error }, { status: guard.status });
-  }
+const NO_SNIFF = { "X-Content-Type-Options": "nosniff" } as const;
 
-  const ip = getClientIp(request);
-  const rate = airRateLimiter.check(ip);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "RATE_LIMITED" },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rate.retryAfterSeconds) },
-      }
-    );
-  }
+export async function GET(request: Request): Promise<NextResponse> {
+  const guard = guardRequest(request, {
+    limiter: airRateLimiter,
+    maxBodyBytes: 4096,
+    requireSameOrigin: false,
+  });
+  if (!guard.ok) return guard.response;
 
   const { searchParams } = new URL(request.url);
-  const rawCity = searchParams.get("city") ?? "";
-  const cityParsed = CityQuerySchema.safeParse(rawCity);
+  const cityParsed = CityQuerySchema.safeParse(searchParams.get("city") ?? "");
   if (!cityParsed.success) {
-    return NextResponse.json({ error: "INVALID_CITY" }, { status: 400 });
+    return NextResponse.json(
+      { error: "INVALID_CITY" },
+      { status: 400, headers: NO_SNIFF }
+    );
   }
 
   try {
-    const geo = await geocodeCity(cityParsed.data);
-
-    const [airResult, groundResult, ninjasResult, waqiResult] =
-      await Promise.allSettled([
-        fetchPm25(geo.latitude, geo.longitude),
-        fetchGroundStation(geo.latitude, geo.longitude),
-        fetchApiNinjasAir(geo.latitude, geo.longitude),
-        fetchWaqiAir(geo.latitude, geo.longitude),
-      ]);
-
-    if (airResult.status === "rejected") {
-      throw airResult.reason;
-    }
-
-    const air = airResult.value;
-    const { startHour, pm24 } = pickWindow24(
-      air.hourly.time,
-      air.hourly.pm2_5,
-      air.utc_offset_seconds ?? 0
-    );
-
-    const groundStation =
-      groundResult.status === "fulfilled" ? groundResult.value : null;
-    const liveAqi =
-      ninjasResult.status === "fulfilled" ? ninjasResult.value : null;
-    const waqi = waqiResult.status === "fulfilled" ? waqiResult.value : null;
-
-    return NextResponse.json(
-      {
-        place: geo.name,
-        country: geo.country ?? "",
-        lat: geo.latitude,
-        lon: geo.longitude,
-        startHour,
-        pm24,
-        source: "open-meteo" as const,
-        fetchedAt: new Date().toISOString(),
-        ...(groundStation ? { groundStation } : {}),
-        ...(liveAqi ? { liveAqi } : {}),
-        ...(waqi ? { waqi } : {}),
+    const payload = await buildAirResponse(cityParsed.data);
+    return NextResponse.json(payload, {
+      status: 200,
+      headers: {
+        ...NO_SNIFF,
+        "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
       },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": waqi
-            ? "private, no-store"
-            : "public, s-maxage=900, stale-while-revalidate=3600",
-        },
-      }
-    );
+    });
   } catch (err) {
     if (err instanceof CityNotFoundError) {
-      return NextResponse.json({ error: err.code }, { status: 404 });
+      return NextResponse.json(
+        { error: err.code },
+        { status: 404, headers: NO_SNIFF }
+      );
     }
-    if (err instanceof DataGapError) {
-      return NextResponse.json({ error: err.code }, { status: 502 });
+    if (err instanceof DataGapError || err instanceof UpstreamError) {
+      return NextResponse.json(
+        { error: err.code },
+        { status: 502, headers: NO_SNIFF }
+      );
     }
-    if (err instanceof UpstreamError) {
-      return NextResponse.json({ error: err.code }, { status: 502 });
-    }
-    return NextResponse.json({ error: "UPSTREAM_ERROR" }, { status: 502 });
+    return NextResponse.json(
+      { error: "UPSTREAM_ERROR" },
+      { status: 502, headers: NO_SNIFF }
+    );
   }
 }

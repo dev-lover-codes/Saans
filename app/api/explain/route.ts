@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { explain } from "@/lib/ai/explain";
-import {
-  checkRequestGuards,
-  createRateLimiter,
-  getClientIp,
-} from "@/lib/api/rateLimit";
+import { guardRequest } from "@/lib/api/guard";
+import { createRateLimiter } from "@/lib/api/rateLimit";
 import { computeSwaps } from "@/lib/model/swaps";
 import { HouseholdSchema, Pm24Schema } from "@/lib/schemas/domain";
 
@@ -16,48 +13,47 @@ export const explainRateLimiter = createRateLimiter({
   windowMs: 60_000,
 });
 
-const ExplainRequestSchema = z
-  .object({
-    place: z.string().trim().min(2).max(80),
-    household: HouseholdSchema,
-    pm24: Pm24Schema,
-    startHour: z.number().int().min(0).max(23).optional(),
-  })
-  .strict();
+const ExplainRequestSchema = z.strictObject({
+  place: z.string().trim().min(2).max(80),
+  household: HouseholdSchema,
+  pm24: Pm24Schema,
+  startHour: z.number().int().min(0).max(23).optional(),
+});
+
+const EXPLAIN_HEADERS = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+} as const;
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const guard = checkRequestGuards(request, 4096);
-  if (!guard.ok) {
-    return NextResponse.json({ error: guard.error }, { status: guard.status });
-  }
-
-  const ip = getClientIp(request);
-  const rate = explainRateLimiter.check(ip);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "RATE_LIMITED" },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rate.retryAfterSeconds) },
-      }
-    );
-  }
+  const guard = guardRequest(request, {
+    limiter: explainRateLimiter,
+    maxBodyBytes: 4096,
+    requireSameOrigin: true,
+  });
+  if (!guard.ok) return guard.response;
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+    return NextResponse.json(
+      { error: "INVALID_JSON" },
+      { status: 400, headers: EXPLAIN_HEADERS }
+    );
   }
 
   const parsed = ExplainRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
+    return NextResponse.json(
+      { error: "INVALID_INPUT" },
+      { status: 400, headers: EXPLAIN_HEADERS }
+    );
   }
 
   const { place, household, pm24, startHour = 0 } = parsed.data;
   const { swaps } = computeSwaps(pm24, household, startHour);
   const result = await explain(swaps, household, place, pm24, startHour);
 
-  return NextResponse.json(result, { status: 200 });
+  return NextResponse.json(result, { status: 200, headers: EXPLAIN_HEADERS });
 }

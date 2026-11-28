@@ -23,7 +23,9 @@ describe("computeSwaps", () => {
 
     for (const s of res.swaps) {
       expect(s.savedMicrograms).toBeGreaterThanOrEqual(0);
-      expect(s.low).toBe(Math.max(0, Math.round(s.savedMicrograms * (1 - RANGE))));
+      expect(s.low).toBe(
+        Math.max(0, Math.round(s.savedMicrograms * (1 - RANGE)))
+      );
       expect(s.high).toBe(Math.round(s.savedMicrograms * (1 + RANGE)));
     }
   });

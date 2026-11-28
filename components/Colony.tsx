@@ -21,9 +21,7 @@ const COUNTERS: readonly CounterSpec[] = [
 /** Community targets section with IntersectionObserver animated counters. */
 export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [values, setValues] = useState<number[]>(() =>
-    COUNTERS.map(() => 0)
-  );
+  const [values, setValues] = useState<number[]>(() => COUNTERS.map(() => 0));
   const displayedValues = reducedMotion
     ? COUNTERS.map((c) => c.target)
     : values;

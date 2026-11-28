@@ -1,38 +1,13 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV === "development";
-
-const cspDirectives = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  isDev ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
-  "img-src 'self' data: https://images.higgs.ai",
-  "style-src 'self' 'unsafe-inline'",
-  isDev
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline'",
-].join("; ");
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  allowedDevOrigins: [
-    "127.0.0.1",
-    "localhost",
-    "*.cloudworkstations.dev",
-    "*.cluster-*.cloudworkstations.dev",
-  ],
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: [
-          {
-            key: "Content-Security-Policy",
-            value: cspDirectives,
-          },
           {
             key: "X-Content-Type-Options",
             value: "nosniff",
@@ -52,6 +27,18 @@ const nextConfig: NextConfig = {
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin",
+          },
+          {
+            key: "Cross-Origin-Resource-Policy",
+            value: "same-origin",
+          },
+          {
+            key: "X-DNS-Prefetch-Control",
+            value: "off",
           },
         ],
       },

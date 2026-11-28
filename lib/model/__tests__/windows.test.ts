@@ -10,7 +10,9 @@ import {
 
 describe("bestWindow and peakHours", () => {
   it("picks the lowest-mean contiguous window", () => {
-    const pm = Array.from({ length: 24 }, (_, i) => (i >= 10 && i <= 12 ? 15 : 150));
+    const pm = Array.from({ length: 24 }, (_, i) =>
+      i >= 10 && i <= 12 ? 15 : 150
+    );
     const w1 = bestWindow(pm, 1);
     const w3 = bestWindow(pm, 3);
     expect(w1.start).toBe(10);

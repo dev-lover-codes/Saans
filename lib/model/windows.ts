@@ -24,11 +24,7 @@ export function bestWindow(
   lengthHours: number
 ): WindowResult {
   assertValidPm24(pm24);
-  if (
-    !Number.isInteger(lengthHours) ||
-    lengthHours < 1 ||
-    lengthHours > 24
-  ) {
+  if (!Number.isInteger(lengthHours) || lengthHours < 1 || lengthHours > 24) {
     throw new ModelError(
       "INVALID_WINDOW_LENGTH",
       `Window length must be an integer between 1 and 24, got ${lengthHours}.`
@@ -60,11 +56,7 @@ export function peakHours(
   lengthHours = 4
 ): WindowResult {
   assertValidPm24(pm24);
-  if (
-    !Number.isInteger(lengthHours) ||
-    lengthHours < 1 ||
-    lengthHours > 24
-  ) {
+  if (!Number.isInteger(lengthHours) || lengthHours < 1 || lengthHours > 24) {
     throw new ModelError(
       "INVALID_WINDOW_LENGTH",
       `Peak window length must be an integer between 1 and 24, got ${lengthHours}.`

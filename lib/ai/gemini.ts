@@ -9,22 +9,23 @@ const GeminiApiEnvelopeSchema = z.object({
     .array(
       z.object({
         content: z.object({
-          parts: z.array(
-            z.object({
-              text: z.string(),
-            })
-          ),
+          parts: z
+            .array(
+              z.object({
+                text: z.string().max(4000),
+              })
+            )
+            .max(10),
         }),
       })
     )
-    .min(1),
+    .min(1)
+    .max(5),
 });
 
-const GeminiPayloadSchema = z
-  .object({
-    text: z.string().min(20).max(2000),
-  })
-  .strict();
+const GeminiPayloadSchema = z.strictObject({
+  text: z.string().min(20).max(2000),
+});
 
 /**
  * Calls the Google Gemini REST API on the server with an 8s timeout and no retries.

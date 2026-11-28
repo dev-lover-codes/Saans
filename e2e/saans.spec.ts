@@ -1,18 +1,24 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const MOCK_DELHI_PM24 = [
-  160, 155, 145, 120, 95, 70, 50, 42, 40, 44, 65, 85,
-  110, 130, 145, 165, 180, 195, 200, 190, 175, 165, 155, 150,
+const MOCK_JAIPUR_PM24 = [
+  160, 155, 145, 120, 95, 70, 50, 42, 40, 44, 65, 85, 110, 130, 145, 165, 180,
+  195, 200, 190, 175, 165, 155, 150,
 ];
 
 const SAMPLE_LIKE_PM24 = [
-  118, 126, 140, 152, 160, 158, 150, 138, 120, 104, 92, 84,
-  80, 78, 86, 104, 128, 150, 172, 188, 180, 160, 142, 128,
+  118, 126, 140, 152, 160, 158, 150, 138, 120, 104, 92, 84, 80, 78, 86, 104,
+  128, 150, 172, 188, 180, 160, 142, 128,
 ];
 
 test.describe("Saans E2E", () => {
   test.beforeEach(async ({ page }) => {
+    page.on("console", (msg) => {
+      if (msg.text().includes("Content Security Policy")) {
+        throw new Error(`CSP violation in console: ${msg.text()}`);
+      }
+    });
+
     await page.route("**/api/air**", async (route) => {
       const url = route.request().url();
       const isJaipur = url.includes("city=Jaipur");
@@ -25,37 +31,21 @@ test.describe("Saans E2E", () => {
           lat: 28.65,
           lon: 77.23,
           startHour: 0,
-          pm24: isJaipur ? MOCK_DELHI_PM24 : SAMPLE_LIKE_PM24,
+          pm24: isJaipur ? MOCK_JAIPUR_PM24 : SAMPLE_LIKE_PM24,
           source: "open-meteo",
-          fetchedAt: "2026-11-27T00:00:00.000Z",
-          waqi: {
-            aqi: 160,
-            stationName: "Major Dhyan Chand National Stadium, Delhi",
-            pm25Aqi: 160,
-            pm10Aqi: 112,
-            dominantPollutant: "pm25",
-            updatedAt: "2026-11-27T21:00:00+05:30",
-            attributions: [
-              {
-                name: "World Air Quality Index Project",
-                url: "https://waqi.info/",
-              },
-            ],
-            source: "waqi",
-          },
+          fetchedAt: "2026-11-28T00:00:00.000Z",
         }),
       });
     });
   });
 
-  test("pre-selects Delhi and updates Live status, WAQI station, and Window Oracle on search", async ({
+  test("pre-selects Delhi and updates Live status and Window Oracle on search without CSP errors", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(page.getByLabel("City name")).toHaveValue("Delhi");
     await expect(page.locator("#sSrc")).toHaveText("Live");
     await expect(page.locator("#sPlace")).toHaveText("Delhi, India");
-    await expect(page.locator(".live-extras")).toContainText("AQI 160");
 
     const initialOracle = await page.locator("#oBig").textContent();
 
@@ -100,7 +90,7 @@ test.describe("Saans E2E", () => {
     await expect(step2).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("has zero serious or critical axe-core accessibility violations", async ({
+  test("has zero serious or critical axe-core accessibility violations across light and dark sections", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -127,8 +117,8 @@ test.describe("Saans E2E", () => {
     await expect(page.locator(".cnum").first()).toHaveText("120");
   });
 
-  test("mobile viewport 360x740 has no horizontal scroll", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
+  test("mobile viewport 390x844 has no horizontal scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth

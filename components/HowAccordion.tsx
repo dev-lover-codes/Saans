@@ -53,10 +53,7 @@ export function HowAccordion() {
             const btnId = `b${i + 1}`;
             const panelId = `p${i + 1}`;
             return (
-              <div
-                key={step.num}
-                className={`acc-row${isOpen ? " open" : ""}`}
-              >
+              <div key={step.num} className={`acc-row${isOpen ? " open" : ""}`}>
                 <button
                   type="button"
                   className="acc-btn"

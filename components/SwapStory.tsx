@@ -12,7 +12,7 @@ interface SwapStoryProps {
 
 /**
  * Sticky scroll-story showing the sky clearing as each of the four independent
- * swaps appears with its ±25% microgram saving.
+ * swaps appears with its ±25% microgram saving and plain-English direct impact.
  */
 export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -52,7 +52,10 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
     };
   }, [reducedMotion]);
 
-  const topSaved = swaps.reduce((acc, s) => Math.max(acc, s.savedMicrograms), 0);
+  const topSaved = swaps.reduce(
+    (acc, s) => Math.max(acc, s.savedMicrograms),
+    0
+  );
 
   return (
     <section className="story" id="story" aria-labelledby="storyH">
@@ -100,6 +103,7 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
                       µg of PM2.5 breathed, per day (±25%)
                     </div>
                     <p>{s.description}</p>
+                    {s.why && <p className="scard-why">{s.why}</p>}
                   </div>
                 );
               })}

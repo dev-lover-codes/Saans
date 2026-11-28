@@ -60,7 +60,10 @@ describe("dayDose and baselinePlan", () => {
     // Verify purifier ratio math vs open ratio
     const pm = Array.from({ length: 24 }, () => 100);
     const b100 = dayDose(baselinePlan(pm, "elderly-at-home"));
-    const p100 = dayDose({ ...baselinePlan(pm, "elderly-at-home"), purifier: true });
+    const p100 = dayDose({
+      ...baselinePlan(pm, "elderly-at-home"),
+      purifier: true,
+    });
     expect(b100 - p100).toBeCloseTo(
       23 * 100 * RATE_REST * (RATIO_OPEN - RATIO_PURIFIER)
     );
