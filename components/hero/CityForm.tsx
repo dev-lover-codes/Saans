@@ -1,9 +1,8 @@
 "use client";
 
 import { HOUSEHOLDS } from "@/lib/model/household";
-import type { HouseholdType } from "@/lib/schemas/domain";
-
-const MAX_CITY_LENGTH = 60;
+import { CITY_NAME_MAX } from "@/lib/model/limits";
+import { HouseholdSchema, type HouseholdType } from "@/lib/schemas/domain";
 
 interface CityFormProps {
   readonly cityInput: string;
@@ -40,7 +39,7 @@ export function CityForm({
           name="city"
           type="text"
           placeholder="Type your city, e.g. Delhi"
-          maxLength={MAX_CITY_LENGTH}
+          maxLength={CITY_NAME_MAX}
           required
           value={cityInput}
           onChange={(e) => onCityChange(e.target.value)}
@@ -53,7 +52,12 @@ export function CityForm({
           id="household"
           name="household"
           value={household}
-          onChange={(e) => onHouseholdChange(e.target.value as HouseholdType)}
+          onChange={(e) => {
+            const parsed = HouseholdSchema.safeParse(e.target.value);
+            if (parsed.success) {
+              onHouseholdChange(parsed.data);
+            }
+          }}
         >
           {Object.values(HOUSEHOLDS).map((h) => (
             <option key={h.id} value={h.id}>

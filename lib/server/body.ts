@@ -74,7 +74,8 @@ export async function readJsonWithLimit(
   }
 
   try {
-    return JSON.parse(rawText) as unknown;
+    const parsed: unknown = JSON.parse(rawText);
+    return parsed;
   } catch {
     throw new InvalidJsonError();
   }

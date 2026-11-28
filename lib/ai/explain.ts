@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai/placeholders";
 import { buildTemplateText } from "@/lib/ai/template";
 import { getHouseholdProfile } from "@/lib/model/household";
+import { CITY_NAME_MAX } from "@/lib/model/limits";
 import type { HouseholdType, SwapResult } from "@/lib/schemas/domain";
 import { getServerEnv } from "@/lib/server/env";
 
@@ -22,7 +23,7 @@ function sanitizeCityForPrompt(place: string): string {
     .replace(/[^\p{L}\s.,'-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 60);
+    .slice(0, CITY_NAME_MAX);
 }
 
 function buildSafePrompt(

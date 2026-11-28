@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCityAir } from "@/lib/client/airClient";
+import { loadPrefs, savePrefs } from "@/lib/client/storage";
 import { SAMPLE_PM24 } from "@/lib/model/constants";
+import { CITY_NAME_MAX, CITY_NAME_MIN } from "@/lib/model/limits";
 import type { GroundStation } from "@/lib/schemas/air";
 import type { HouseholdType } from "@/lib/schemas/domain";
-import { loadPrefs, savePrefs } from "@/lib/client/storage";
 
 export interface AirState {
   readonly pm24: readonly number[];
@@ -47,7 +48,9 @@ export function useAirData(onSkyTarget: (k: number) => void) {
     (next: HouseholdType) => {
       setHouseholdState(next);
       savePrefs({
-        ...(cityInput.trim().length >= 2 ? { city: cityInput.trim() } : {}),
+        ...(cityInput.trim().length >= CITY_NAME_MIN
+          ? { city: cityInput.trim() }
+          : {}),
         household: next,
       });
     },
@@ -56,8 +59,8 @@ export function useAirData(onSkyTarget: (k: number) => void) {
 
   const searchCity = useCallback(
     async (rawCity: string) => {
-      const trimmed = rawCity.trim().slice(0, 60);
-      if (trimmed.length < 2) {
+      const trimmed = rawCity.trim().slice(0, CITY_NAME_MAX);
+      if (trimmed.length < CITY_NAME_MIN) {
         setAir((prev) => ({
           ...prev,
           statusMessage: "Please type at least 2 letters for a city name.",

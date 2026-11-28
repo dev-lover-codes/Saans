@@ -1320,6 +1320,18 @@ details.tbl td {
   background: var(--b, #c8662a);
 }
 
+.bcard--rust::before {
+  background: #c8662a;
+}
+
+.bcard--sky::before {
+  background: #5f8fb4;
+}
+
+.bcard--leaf::before {
+  background: #8a9f5a;
+}
+
 .bcard h3 {
   font-size: 28px;
   margin-bottom: 12px;

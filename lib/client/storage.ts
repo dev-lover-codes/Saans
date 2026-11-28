@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { CITY_NAME_MAX, CITY_NAME_MIN } from "@/lib/model/limits";
 import { HouseholdSchema, type HouseholdType } from "@/lib/schemas/domain";
 
 const STORAGE_KEY = "saans.prefs.v1";
 
 const PrefsSchema = z.strictObject({
-  city: z.string().trim().min(2).max(60).optional(),
+  city: z.string().trim().min(CITY_NAME_MIN).max(CITY_NAME_MAX).optional(),
   household: HouseholdSchema.default("default"),
 });
 
