@@ -1,15 +1,10 @@
 import "server-only";
+import type { GroundStation } from "@/lib/schemas/air";
 import {
   OpenAqLatestSchema,
   OpenAqLocationsSchema,
 } from "@/lib/schemas/openaq";
 import { getServerEnv } from "@/lib/server/env";
-
-export interface GroundStation {
-  readonly value: number;
-  readonly distanceKm: number;
-  readonly name: string;
-}
 
 const OPENAQ_TIMEOUT_MS = 3000;
 

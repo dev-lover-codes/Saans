@@ -16,6 +16,7 @@ const ServerEnvSchema = z.object({
   VERCEL_URL: z.string().optional(),
 });
 
+/** Validated server-side environment configuration type. */
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;
 
 /**

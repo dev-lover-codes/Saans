@@ -24,6 +24,7 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
+/** Route matcher excluding static assets, images, and API endpoints from HTML CSP middleware. */
 export const config = {
   matcher: [
     {

@@ -8,6 +8,10 @@ interface CounterSpec {
   readonly label: string;
 }
 
+const COUNTER_DURATION_MS = 1400;
+const COUNTER_EASE_POWER = 3;
+const COLONY_REVEAL_THRESHOLD = 0.15;
+
 const COUNTERS: readonly CounterSpec[] = [
   { target: 120, suffix: "", label: "families in a sample society" },
   {
@@ -47,15 +51,15 @@ export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
           observer.disconnect();
           const start = performance.now();
           const step = (now: number) => {
-            const k = Math.min(1, (now - start) / 1400);
-            const eased = 1 - Math.pow(1 - k, 3);
+            const k = Math.min(1, (now - start) / COUNTER_DURATION_MS);
+            const eased = 1 - Math.pow(1 - k, COUNTER_EASE_POWER);
             setValues(COUNTERS.map((c) => Math.round(c.target * eased)));
             if (k < 1) rafId = window.requestAnimationFrame(step);
           };
           rafId = window.requestAnimationFrame(step);
         }
       },
-      { threshold: 0.15 }
+      { threshold: COLONY_REVEAL_THRESHOLD }
     );
 
     observer.observe(el);

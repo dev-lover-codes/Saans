@@ -1,6 +1,7 @@
 import { BANDS, type AirBand } from "@/lib/model/constants";
 import { assertValidPm24, ModelError } from "@/lib/model/errors";
 
+/** Start hour index and mean PM2.5 for a sliding multi-hour window. */
 export interface WindowResult {
   readonly start: number;
   readonly mean: number;

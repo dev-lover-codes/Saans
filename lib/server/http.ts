@@ -13,6 +13,7 @@ export const API_SECURITY_HEADERS = {
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 } as const;
 
+/** Optional response configuration accepted by {@link jsonOk}. */
 export interface JsonOkOptions {
   readonly status?: number;
   readonly cacheControl?: string;

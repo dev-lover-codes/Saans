@@ -10,6 +10,7 @@ import {
 } from "@/lib/server/http";
 import { airRateLimiter } from "@/lib/server/limiters";
 
+/** Forces per-request runtime execution for live proxy lookups and rate limiting. */
 export const dynamic = "force-dynamic";
 
 const AIR_CACHE_HEADER = "public, s-maxage=900, stale-while-revalidate=3600";

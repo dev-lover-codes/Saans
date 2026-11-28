@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { ClockSubscriber } from "@/hooks/useClock";
 import { initFogProgram } from "@/lib/ui/fogShader";
 
+const MAX_FOG_DPR = 1.5;
+const FOG_RESOLUTION_SCALE = 0.5;
+const MIN_FOG_DIMENSION = 2;
+const FOG_QUAD_VERTICES = 4;
+
 interface FogCanvasProps {
   readonly subscribe: (cb: ClockSubscriber) => () => void;
 }
@@ -41,9 +46,17 @@ export function FogCanvas({ subscribe }: FogCanvasProps) {
     }
 
     const sizeFog = () => {
-      const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.5;
-      canvas.width = Math.max(2, Math.floor(canvas.clientWidth * scale));
-      canvas.height = Math.max(2, Math.floor(canvas.clientHeight * scale));
+      const scale =
+        Math.min(window.devicePixelRatio || 1, MAX_FOG_DPR) *
+        FOG_RESOLUTION_SCALE;
+      canvas.width = Math.max(
+        MIN_FOG_DIMENSION,
+        Math.floor(canvas.clientWidth * scale)
+      );
+      canvas.height = Math.max(
+        MIN_FOG_DIMENSION,
+        Math.floor(canvas.clientHeight * scale)
+      );
       program.gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
@@ -58,7 +71,7 @@ export function FogCanvas({ subscribe }: FogCanvasProps) {
       gl.uniform1f(uK, tick.k);
       gl.uniform1f(uT, tick.elapsedSec);
       gl.uniform2f(uR, canvas.width, canvas.height);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, FOG_QUAD_VERTICES);
     });
 
     return () => {

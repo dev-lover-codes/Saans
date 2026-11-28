@@ -6,6 +6,7 @@ import {
   type ExplainRequestParams,
 } from "@/lib/client/explainClient";
 
+/** UI state managed by {@link useExplain}. */
 export interface ExplainState {
   readonly text: string | null;
   readonly usedAI: boolean;
@@ -13,6 +14,7 @@ export interface ExplainState {
   readonly error: string | null;
 }
 
+/** Public state and action returned by {@link useExplain}. */
 export interface UseExplainResult {
   readonly explainState: ExplainState;
   readonly requestExplanation: (params: ExplainRequestParams) => Promise<void>;

@@ -7,6 +7,7 @@ import {
 
 const EXPLAIN_CLIENT_TIMEOUT_MS = 10_000;
 
+/** Request body parameters sent to `POST /api/explain`. */
 export interface ExplainRequestParams {
   readonly place: string;
   readonly household: HouseholdType;
@@ -14,6 +15,7 @@ export interface ExplainRequestParams {
   readonly startHour: number;
 }
 
+/** Tagged union representing a validated or failed `/api/explain` request. */
 export type ClientExplainOutcome =
   | { readonly ok: true; readonly data: ExplainResponse }
   | { readonly ok: false; readonly message: string };

@@ -2,6 +2,7 @@ import "server-only";
 import { bestWindow, formatHourLabel } from "@/lib/model/windows";
 import type { SwapResult } from "@/lib/schemas/domain";
 
+/** Ordered placeholder tokens required in any AI-generated explanation. */
 export const REQUIRED_PLACEHOLDERS = [
   "{{SAVE_WALK}}",
   "{{SAVE_CLOSE}}",
@@ -11,8 +12,10 @@ export const REQUIRED_PLACEHOLDERS = [
   "{{BEST_WINDOW}}",
 ] as const;
 
+/** Union of required placeholder token strings. */
 export type PlaceholderToken = (typeof REQUIRED_PLACEHOLDERS)[number];
 
+/** Server-computed substitution map keyed by {@link PlaceholderToken}. */
 export type PlaceholderValues = Record<PlaceholderToken, string>;
 
 /**

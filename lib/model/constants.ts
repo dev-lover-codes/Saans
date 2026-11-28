@@ -26,8 +26,10 @@ export const MASK_LEAK = 0.2;
 /** Uncertainty band (±25%) applied to every estimated saving (⚠️ UNVERIFIED — check against a trusted source before the final submit). */
 export const RANGE = 0.25;
 
+/** Severity band identifier used for bar chart colors and labels. */
 export type BandId = "good" | "fair" | "poor" | "severe";
 
+/** Display metadata and upper PM2.5 threshold for a severity band. */
 export interface AirBand {
   readonly id: BandId;
   readonly label: string;
@@ -54,6 +56,7 @@ export const SAMPLE_PM24: readonly number[] = [
   128, 150, 172, 188, 180, 160, 142, 128,
 ];
 
+/** Mapping tier from 24h mean PM2.5 to shader fog opacity `k`. */
 export interface SkyLevel {
   readonly minAvgPm: number;
   readonly k: number;

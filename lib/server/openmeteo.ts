@@ -8,6 +8,7 @@ import {
 
 const FETCH_TIMEOUT_MS = 8000;
 
+/** Domain error thrown when geocoding returns no matching city. */
 export class CityNotFoundError extends Error {
   readonly code = "CITY_NOT_FOUND";
   constructor(message = "City not found.") {
@@ -16,6 +17,7 @@ export class CityNotFoundError extends Error {
   }
 }
 
+/** Domain error thrown when an upstream forecast call fails, times out, or violates its schema. */
 export class UpstreamError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {

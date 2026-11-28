@@ -19,4 +19,5 @@ export const ApiErrorSchema = z.strictObject({
   error: z.string().min(1).max(64),
 });
 
+/** Validated JSON error payload type from `/api/*`. */
 export type ApiErrorResponse = z.infer<typeof ApiErrorSchema>;

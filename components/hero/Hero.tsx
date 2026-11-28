@@ -7,12 +7,16 @@ import { HeroHeading } from "@/components/hero/HeroHeading";
 import { SkyToggle } from "@/components/hero/SkyToggle";
 import type { HouseholdType } from "@/lib/schemas/domain";
 
+const CLEAR_SKY_THRESHOLD = 0.5;
+
+/** Grouped sky shader & motion state props for {@link Hero}. */
 export interface HeroSkyProps {
   readonly targetK: number;
   readonly onSkyChange: (k: number) => void;
   readonly reducedMotion: boolean;
 }
 
+/** Grouped city search form props for {@link Hero}. */
 export interface HeroFormProps {
   readonly cityInput: string;
   readonly onCityChange: (val: string) => void;
@@ -22,6 +26,7 @@ export interface HeroFormProps {
   readonly loading: boolean;
 }
 
+/** Grouped polite status banner props for {@link Hero}. */
 export interface HeroStatusProps {
   readonly message: string;
   readonly warn: boolean;
@@ -63,7 +68,7 @@ export function Hero({ sky, form, status, fogSlot }: HeroProps) {
               </p>
 
               <SkyToggle
-                isClear={sky.targetK < 0.5}
+                isClear={sky.targetK < CLEAR_SKY_THRESHOLD}
                 onSkyChange={sky.onSkyChange}
               />
 

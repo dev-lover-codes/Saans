@@ -1,5 +1,6 @@
 import type { HouseholdType } from "@/lib/schemas/domain";
 
+/** Schedule profile defining fixed and shiftable outdoor hours for a household. */
 export interface HouseholdProfile {
   readonly id: HouseholdType;
   readonly label: string;

@@ -2,6 +2,9 @@
 
 import Image from "next/image";
 
+const SKYLINE_IMG_WIDTH = 2000;
+const SKYLINE_IMG_HEIGHT = 1131;
+
 interface CityLayerProps {
   readonly priority?: boolean;
 }
@@ -16,8 +19,8 @@ export function CityLayer({ priority = false }: CityLayerProps) {
         <Image
           src="/images/city.webp"
           alt=""
-          width={2000}
-          height={1131}
+          width={SKYLINE_IMG_WIDTH}
+          height={SKYLINE_IMG_HEIGHT}
           sizes="100vw"
           priority={priority}
         />

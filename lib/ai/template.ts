@@ -12,6 +12,7 @@ const HOUSEHOLD_PHRASE: Record<HouseholdType, string> = {
   "outdoor-worker": "an outdoor work routine",
 };
 
+/** Input options for {@link buildTemplateText}. */
 export interface TemplateExplainInput {
   readonly swaps: readonly SwapResult[];
   readonly place: string;

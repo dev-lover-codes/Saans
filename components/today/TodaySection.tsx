@@ -5,11 +5,13 @@ import type { AirState } from "@/hooks/useAirData";
 import type { ExplainState } from "@/hooks/useExplain";
 import type { HouseholdProfile } from "@/lib/model/household";
 
+/** Window duration state and setter for {@link TodaySection}. */
 export interface TodayWindowProps {
   readonly lengthHours: number;
   readonly onLengthHoursChange: (hours: number) => void;
 }
 
+/** Explanation status and trigger handler for {@link TodaySection}. */
 export interface TodayExplainProps {
   readonly state: ExplainState;
   readonly onExplain: () => void;

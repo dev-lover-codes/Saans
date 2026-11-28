@@ -1,5 +1,4 @@
-/** WebGL2 shaders ported verbatim from design/saans-design.html. */
-
+/** WebGL2 GLSL vertex shader rendering a full-screen quad for atmospheric haze. */
 export const FOG_VERTEX_SHADER = `#version 300 es
 in vec2 p;
 out vec2 uv;
@@ -8,6 +7,7 @@ void main(){
   gl_Position = vec4(p, 0., 1.);
 }`;
 
+/** WebGL2 GLSL fragment shader rendering layered wind-drifted atmospheric haze. */
 export const FOG_FRAGMENT_SHADER = `#version 300 es
 precision mediump float;
 in vec2 uv;
@@ -55,6 +55,7 @@ void main(){
   o = vec4(c * a, a);
 }`;
 
+/** Compiled WebGL2 fog program and uniform handles returned by {@link initFogProgram}. */
 export interface FogProgram {
   readonly gl: WebGL2RenderingContext;
   readonly uK: WebGLUniformLocation | null;

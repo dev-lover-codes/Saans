@@ -4,12 +4,14 @@ import { getServerEnv } from "@/lib/server/env";
 import { API_ERROR, jsonError } from "@/lib/server/http";
 import { getClientIp, type RateLimiter } from "@/lib/server/rateLimit";
 
+/** Security guard configuration passed into {@link guardRequest}. */
 export interface GuardOptions {
   readonly limiter: RateLimiter;
   readonly maxBodyBytes: number;
   readonly requireSameOrigin: boolean;
 }
 
+/** Pass/reject outcome returned by {@link guardRequest}. */
 export type GuardOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly response: NextResponse };

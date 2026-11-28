@@ -10,6 +10,7 @@ export class DataGapError extends Error {
   }
 }
 
+/** Normalized 24-hour PM2.5 slice and local start hour returned by {@link pickWindow24}. */
 export interface Window24Result {
   readonly startHour: number;
   readonly pm24: number[];

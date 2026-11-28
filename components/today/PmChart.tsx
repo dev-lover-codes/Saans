@@ -5,6 +5,8 @@ import { bandFor, formatHourLabel } from "@/lib/model/windows";
 
 const BAR_STAGGER_MS = 18;
 const MIN_BAR_HEIGHT_PCT = 4;
+const PERCENT_SCALE = 100;
+const AXIS_TICK_STEP = 3;
 
 interface PmChartProps {
   readonly pm24: readonly number[];
@@ -38,7 +40,10 @@ export function PmChart({
       >
         {pm24.map((v, i) => {
           const band = bandFor(v);
-          const heightPct = Math.max(MIN_BAR_HEIGHT_PCT, (v / maxVal) * 100);
+          const heightPct = Math.max(
+            MIN_BAR_HEIGHT_PCT,
+            (v / maxVal) * PERCENT_SCALE
+          );
           const hourStr = formatHourLabel(startHour + i);
           const isBest = i >= bestStart && i < bestEnd;
           return (
@@ -59,7 +64,7 @@ export function PmChart({
       <div className="axis" id="axis" aria-hidden="true">
         {pm24.map((_, i) => (
           <span key={i}>
-            {i % 3 === 0 ? formatHourLabel(startHour + i) : ""}
+            {i % AXIS_TICK_STEP === 0 ? formatHourLabel(startHour + i) : ""}
           </span>
         ))}
       </div>

@@ -2,14 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
+const CLOCK_EASING = 0.045;
+const CSS_DECIMALS = 3;
+const REDUCED_MOTION_ELAPSED_SEC = 4;
+const MS_PER_SECOND = 1000;
+
+/** Frame snapshot delivered to shared clock subscribers. */
 export interface ClockTick {
   readonly elapsedSec: number;
   readonly k: number;
   readonly reducedMotion: boolean;
 }
 
+/** Callback signature registered with `subscribe` on {@link useClock}. */
 export type ClockSubscriber = (tick: ClockTick) => void;
 
+/** Public controls and subscription handle returned by {@link useClock}. */
 export interface UseClockResult {
   readonly targetK: number;
   readonly setTargetK: (k: number) => void;
@@ -48,9 +56,9 @@ export function useClock(initialTarget = 1): UseClockResult {
 
     if (reducedMotion) {
       currentRef.current = targetRef.current;
-      root.style.setProperty("--k", currentRef.current.toFixed(3));
+      root.style.setProperty("--k", currentRef.current.toFixed(CSS_DECIMALS));
       const snapTick: ClockTick = {
-        elapsedSec: 4,
+        elapsedSec: REDUCED_MOTION_ELAPSED_SEC,
         k: currentRef.current,
         reducedMotion: true,
       };
@@ -60,13 +68,14 @@ export function useClock(initialTarget = 1): UseClockResult {
 
     const frame = (now: number) => {
       const target = targetRef.current;
-      const next = currentRef.current + (target - currentRef.current) * 0.045;
+      const next =
+        currentRef.current + (target - currentRef.current) * CLOCK_EASING;
       currentRef.current = next;
-      root.style.setProperty("--k", next.toFixed(3));
+      root.style.setProperty("--k", next.toFixed(CSS_DECIMALS));
 
       if (!document.hidden) {
         const tick: ClockTick = {
-          elapsedSec: (now - t0) / 1000,
+          elapsedSec: (now - t0) / MS_PER_SECOND,
           k: next,
           reducedMotion: false,
         };

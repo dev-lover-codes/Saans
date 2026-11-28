@@ -8,6 +8,7 @@ import { bestWindow } from "@/lib/model/windows";
 import type { GroundStation } from "@/lib/schemas/air";
 
 const DEFAULT_WINDOW_LENGTH = 2;
+const HOURS_PER_DAY = 24;
 
 interface TodayCardProps {
   readonly pm24: readonly number[];
@@ -45,7 +46,10 @@ export function TodayCard({
   }, [pm24]);
 
   const avgVal = pm24.reduce((a, b) => a + b, 0) / (pm24.length || 1);
-  const safeWindowLen = Math.min(24, Math.max(1, Math.trunc(windowLength)));
+  const safeWindowLen = Math.min(
+    HOURS_PER_DAY,
+    Math.max(1, Math.trunc(windowLength))
+  );
   const bestWin = bestWindow(pm24, safeWindowLen);
 
   return (

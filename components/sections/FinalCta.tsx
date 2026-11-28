@@ -3,6 +3,14 @@
 import { useEffect, useRef } from "react";
 import type { ClockSubscriber } from "@/hooks/useClock";
 
+const MOTE_COUNT = 50;
+const MOTE_RADIUS_SPAN = 2;
+const MOTE_RADIUS_MIN = 0.6;
+const MOTE_SPEED_SPAN = 0.4;
+const MOTE_SPEED_MIN = 0.15;
+const MOTE_RESET_Y = -4;
+const FULL_CIRCLE_RAD = 6.283;
+
 interface Mote {
   x: number;
   y: number;
@@ -32,12 +40,12 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
       canvas.height = canvas.clientHeight;
       motes = [];
       if (reducedMotion) return;
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < MOTE_COUNT; i++) {
         motes.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
-          r: Math.random() * 2 + 0.6,
-          v: Math.random() * 0.4 + 0.15,
+          r: Math.random() * MOTE_RADIUS_SPAN + MOTE_RADIUS_MIN,
+          v: Math.random() * MOTE_SPEED_SPAN + MOTE_SPEED_MIN,
         });
       }
     };
@@ -63,11 +71,11 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
       for (const m of motes) {
         m.y += m.v;
         if (m.y > canvas.height) {
-          m.y = -4;
+          m.y = MOTE_RESET_Y;
           m.x = Math.random() * canvas.width;
         }
         ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, 6.283);
+        ctx.arc(m.x, m.y, m.r, 0, FULL_CIRCLE_RAD);
         ctx.fill();
       }
     });

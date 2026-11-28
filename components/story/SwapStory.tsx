@@ -5,6 +5,11 @@ import { CityLayer } from "@/components/hero/CityLayer";
 import { formatRange } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
 
+const SK_DECIMALS = 3;
+const CARD_REVEAL_OFFSET = 0.12;
+const CARD_REVEAL_STEP = 0.18;
+const PROGRESS_PCT_SCALE = 100;
+
 interface SwapStoryProps {
   readonly swaps: readonly SwapResult[];
   readonly reducedMotion: boolean;
@@ -34,7 +39,10 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
       const p = Math.min(1, Math.max(0, -rect.top / (total || 1)));
       setProgress(p);
       const sk = Math.min(1, Math.max(0, (p - 0.1) / 0.7));
-      document.documentElement.style.setProperty("--sk", sk.toFixed(3));
+      document.documentElement.style.setProperty(
+        "--sk",
+        sk.toFixed(SK_DECIMALS)
+      );
     };
 
     const onScroll = () => {
@@ -88,7 +96,8 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
             <div className="story-cards" id="scards">
               {swaps.map((s, i) => {
                 const visible =
-                  reducedMotion || effectiveProgress > 0.12 + i * 0.18;
+                  reducedMotion ||
+                  effectiveProgress > CARD_REVEAL_OFFSET + i * CARD_REVEAL_STEP;
                 return (
                   <div
                     key={s.id}
@@ -112,7 +121,9 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
             <div
               className="progress"
               id="prog"
-              style={{ width: `${(effectiveProgress * 100).toFixed(1)}%` }}
+              style={{
+                width: `${(effectiveProgress * PROGRESS_PCT_SCALE).toFixed(1)}%`,
+              }}
             />
           </div>
         </div>

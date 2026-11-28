@@ -10,6 +10,7 @@ import { assertValidPm24, ModelError } from "@/lib/model/errors";
 import { getHouseholdProfile } from "@/lib/model/household";
 import type { HouseholdType } from "@/lib/schemas/domain";
 
+/** Full 24-hour routine & mitigation flags passed into {@link dayDose}. */
 export interface DayPlan {
   readonly pm24: readonly number[];
   /** Fixed outdoor hour indices (0–23). */

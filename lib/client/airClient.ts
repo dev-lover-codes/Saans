@@ -4,6 +4,7 @@ import { ApiErrorSchema } from "@/lib/schemas/apiError";
 
 const AIR_CLIENT_TIMEOUT_MS = 10_000;
 
+/** Tagged union representing a validated or error `/api/air` fetch outcome. */
 export type ClientAirOutcome =
   | { readonly ok: true; readonly data: AirResponse }
   | { readonly ok: false; readonly message: string };

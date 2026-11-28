@@ -15,6 +15,7 @@ import type { HouseholdType } from "@/lib/schemas/domain";
 
 export type { AirState };
 
+/** Public state and actions returned by {@link useAirData}. */
 export interface UseAirDataResult {
   readonly cityInput: string;
   readonly setCityInput: (val: string) => void;

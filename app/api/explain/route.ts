@@ -12,6 +12,7 @@ import {
 } from "@/lib/server/http";
 import { explainRateLimiter } from "@/lib/server/limiters";
 
+/** Forces per-request runtime execution for AI explanations and rate limiting. */
 export const dynamic = "force-dynamic";
 
 const MAX_EXPLAIN_BODY_BYTES = 4096;

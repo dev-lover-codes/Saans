@@ -3,6 +3,15 @@
 import { useState } from "react";
 import { bestWindow, formatHourLabel } from "@/lib/model/windows";
 
+const DEFAULT_WINDOW_HOURS = 2;
+const DECIMAL_RADIX = 10;
+
+const WINDOW_OPTIONS = [
+  { hours: 1, label: "1 hour (walk, errand)" },
+  { hours: 2, label: "2 hours (school run + play)" },
+  { hours: 3, label: "3 hours (market, outing)" },
+] as const;
+
 interface WindowOracleProps {
   readonly pm24: readonly number[];
   readonly startHour: number;
@@ -17,7 +26,8 @@ export function WindowOracle({
   lengthHours: controlledLength,
   onLengthHoursChange,
 }: WindowOracleProps) {
-  const [uncontrolledLength, setUncontrolledLength] = useState<number>(2);
+  const [uncontrolledLength, setUncontrolledLength] =
+    useState<number>(DEFAULT_WINDOW_HOURS);
   const lengthHours = controlledLength ?? uncontrolledLength;
 
   const win = bestWindow(pm24, lengthHours);
@@ -46,11 +56,18 @@ export function WindowOracle({
       <select
         id="oLen"
         value={lengthHours}
-        onChange={(e) => handleChange(Number.parseInt(e.target.value, 10) || 2)}
+        onChange={(e) =>
+          handleChange(
+            Number.parseInt(e.target.value, DECIMAL_RADIX) ||
+              DEFAULT_WINDOW_HOURS
+          )
+        }
       >
-        <option value={1}>1 hour (walk, errand)</option>
-        <option value={2}>2 hours (school run + play)</option>
-        <option value={3}>3 hours (market, outing)</option>
+        {WINDOW_OPTIONS.map((opt) => (
+          <option key={opt.hours} value={opt.hours}>
+            {opt.label}
+          </option>
+        ))}
       </select>
       <p className="note">
         Education only. Not medical advice. People with asthma, heart or lung

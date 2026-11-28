@@ -15,12 +15,14 @@ export interface RateLimitOptions {
   readonly now?: () => number;
 }
 
+/** Decision returned by {@link RateLimiter.check}. */
 export interface RateLimitResult {
   readonly allowed: boolean;
   readonly remaining: number;
   readonly retryAfterSeconds: number;
 }
 
+/** Bounded sliding-window per-IP rate limiter interface. */
 export interface RateLimiter {
   check(key: string): RateLimitResult;
   size(): number;

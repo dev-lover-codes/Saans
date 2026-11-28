@@ -9,6 +9,7 @@ export const ExplainRequestSchema = z.strictObject({
   startHour: z.number().int().min(0).max(23).optional(),
 });
 
+/** Validated request payload type for `POST /api/explain`. */
 export type ExplainRequest = z.infer<typeof ExplainRequestSchema>;
 
 /** Strict response payload returned by `POST /api/explain`. */
@@ -17,4 +18,5 @@ export const ExplainResponseSchema = z.strictObject({
   usedAI: z.boolean(),
 });
 
+/** Validated response payload type from `POST /api/explain`. */
 export type ExplainResponse = z.infer<typeof ExplainResponseSchema>;

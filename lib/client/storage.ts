@@ -9,6 +9,7 @@ const PrefsSchema = z.strictObject({
   household: HouseholdSchema.default("default"),
 });
 
+/** Non-sensitive browser preference payload validated from localStorage. */
 export type UserPrefs = z.infer<typeof PrefsSchema>;
 
 const DEFAULT_PREFS: UserPrefs = { household: "default" };

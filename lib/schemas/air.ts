@@ -8,6 +8,7 @@ export const GroundStationSchema = z.strictObject({
   name: z.string().min(1).max(200),
 });
 
+/** Validated ground-station PM2.5 reading type. */
 export type GroundStation = z.infer<typeof GroundStationSchema>;
 
 /** Canonical JSON response returned by GET /api/air and parsed by hooks/useAirData. */
@@ -23,4 +24,5 @@ export const AirResponseSchema = z.strictObject({
   groundStation: GroundStationSchema.optional(),
 });
 
+/** Validated `/api/air` JSON payload type. */
 export type AirResponse = z.infer<typeof AirResponseSchema>;

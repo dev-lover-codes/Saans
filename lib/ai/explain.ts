@@ -13,6 +13,7 @@ import { CITY_NAME_MAX } from "@/lib/model/limits";
 import type { HouseholdType, SwapResult } from "@/lib/schemas/domain";
 import { getServerEnv } from "@/lib/server/env";
 
+/** Server-verified explanation response returned by {@link explain}. */
 export interface ExplainResult {
   readonly text: string;
   readonly usedAI: boolean;
@@ -52,6 +53,7 @@ function buildSafePrompt(
   ].join("\n");
 }
 
+/** Input options for {@link explain}. */
 export interface ExplainInput {
   readonly swaps: readonly SwapResult[];
   readonly household: HouseholdType;

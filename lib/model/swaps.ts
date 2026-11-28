@@ -4,6 +4,7 @@ import { assertValidPm24 } from "@/lib/model/errors";
 import { formatHourLabel, peakHours } from "@/lib/model/windows";
 import type { HouseholdType, SwapId, SwapResult } from "@/lib/schemas/domain";
 
+/** Combined baseline daily dose and four independent swap recommendations. */
 export interface SwapsSummary {
   readonly baselineDose: number;
   readonly swaps: readonly SwapResult[];

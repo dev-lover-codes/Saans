@@ -11,6 +11,7 @@ import type { SwapResult } from "@/lib/schemas/domain";
 const INITIAL_SKY_SMOG = 1;
 const DEFAULT_WINDOW_HOURS = 2;
 
+/** Unified top-level state object consumed by `SaansApp`. */
 export interface UseSaansStateResult
   extends UseClockResult, UseAirDataResult, UseExplainResult {
   readonly windowLength: number;

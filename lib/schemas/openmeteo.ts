@@ -10,8 +10,10 @@ export const GeocodeItemSchema = z.object({
   timezone: z.string().max(200).optional(),
 });
 
+/** Validated Open-Meteo geocoding result type. */
 export type GeocodeItem = z.infer<typeof GeocodeItemSchema>;
 
+/** Upstream Open-Meteo geocoding envelope response schema. */
 export const OpenMeteoGeocodingSchema = z.object({
   results: z.array(GeocodeItemSchema).max(10).optional(),
 });
@@ -29,4 +31,5 @@ export const OpenMeteoAirSchema = z.object({
   }),
 });
 
+/** Validated Open-Meteo hourly PM2.5 response type. */
 export type OpenMeteoAirResponse = z.infer<typeof OpenMeteoAirSchema>;

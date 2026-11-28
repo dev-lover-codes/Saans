@@ -5,12 +5,14 @@ import {
   type SwapResult,
 } from "@/lib/schemas/domain";
 
+/** Playbook tip section category enum. */
 export const PlaybookGroupSchema = z.enum([
   "Indoor air hacks",
   "Low-emission daily routines",
   "Sustainable alternatives",
 ]);
 
+/** Schema validating static clean-air playbook tips. */
 export const PlaybookTipSchema = z.strictObject({
   id: z.string().min(1).max(64),
   group: PlaybookGroupSchema,
@@ -21,6 +23,7 @@ export const PlaybookTipSchema = z.strictObject({
   safetyNote: z.string().max(180).optional(),
 });
 
+/** Validated clean-air playbook tip entry. */
 export type PlaybookTip = z.infer<typeof PlaybookTipSchema>;
 
 const RAW_TIPS: PlaybookTip[] = [
@@ -100,11 +103,13 @@ const RAW_TIPS: PlaybookTip[] = [
   },
 ];
 
+/** Schema-verified static list of practical home and street clean-air tips. */
 export const PLAYBOOK_TIPS: readonly PlaybookTip[] = z
   .array(PlaybookTipSchema)
   .max(20)
   .parse(RAW_TIPS);
 
+/** Relative qualitative impact badge derived from the dose model. */
 export type ImpactTier = "small" | "medium" | "large";
 
 /**
