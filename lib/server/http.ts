@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { API_ERROR } from "@/lib/schemas/apiError";
+import { BodyLimitError, InvalidJsonError } from "@/lib/server/body";
 import { CityNotFoundError, UpstreamError } from "@/lib/server/openmeteo";
 import { DataGapError } from "@/lib/server/window24";
 
@@ -54,6 +55,12 @@ export function jsonError(
 
 /** Maps typed server domain/upstream errors into safe HTTP JSON responses. */
 export function errorToResponse(err: unknown): NextResponse {
+  if (err instanceof BodyLimitError) {
+    return jsonError(err.code, 413);
+  }
+  if (err instanceof InvalidJsonError) {
+    return jsonError(err.code, 400);
+  }
   if (err instanceof CityNotFoundError) {
     return jsonError(err.code, 404);
   }

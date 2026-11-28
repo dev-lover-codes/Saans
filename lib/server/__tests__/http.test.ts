@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BodyLimitError, InvalidJsonError } from "@/lib/server/body";
 import {
   API_ERROR,
   errorToResponse,
@@ -49,5 +50,8 @@ describe("shared server HTTP helpers", () => {
     const unknown = errorToResponse(new Error("boom"));
     expect(unknown.status).toBe(502);
     expect(await unknown.json()).toEqual({ error: "UPSTREAM_ERROR" });
+
+    expect(errorToResponse(new BodyLimitError(4096)).status).toBe(413);
+    expect(errorToResponse(new InvalidJsonError()).status).toBe(400);
   });
 });

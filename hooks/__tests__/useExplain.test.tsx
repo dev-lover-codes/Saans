@@ -18,6 +18,9 @@ describe("useExplain", () => {
       )
       .mockResolvedValueOnce(new Response("{}", { status: 429 }))
       .mockResolvedValueOnce(new Response("{}", { status: 500 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ invalid: true }), { status: 200 })
+      )
       .mockRejectedValueOnce(new Error("offline"));
 
     vi.stubGlobal("fetch", fetchMock);
@@ -52,6 +55,16 @@ describe("useExplain", () => {
       });
     });
     expect(result.current.explainState.error).toContain("Could not build");
+
+    await act(async () => {
+      await result.current.requestExplanation({
+        place: "Delhi",
+        household: "default",
+        pm24: SAMPLE_PM24,
+        startHour: 0,
+      });
+    });
+    expect(result.current.explainState.error).toContain("unexpected summary");
 
     await act(async () => {
       await result.current.requestExplanation({

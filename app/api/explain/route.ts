@@ -2,26 +2,34 @@ import type { NextResponse } from "next/server";
 import { explain } from "@/lib/ai/explain";
 import { computeSwaps } from "@/lib/model/swaps";
 import { ExplainRequestSchema } from "@/lib/schemas/explain";
+import { readJsonWithLimit } from "@/lib/server/body";
 import { guardRequest } from "@/lib/server/guard";
-import { API_ERROR, jsonError, jsonOk } from "@/lib/server/http";
+import {
+  API_ERROR,
+  errorToResponse,
+  jsonError,
+  jsonOk,
+} from "@/lib/server/http";
 import { explainRateLimiter } from "@/lib/server/limiters";
 
 export const dynamic = "force-dynamic";
 
-/** Handles `POST /api/explain` with server-computed swap savings and safe AI fallback. */
+const MAX_EXPLAIN_BODY_BYTES = 4096;
+
+/** Handles `POST /api/explain` with streamed byte limit, server-side swaps, and AI fallback. */
 export async function POST(request: Request): Promise<NextResponse> {
   const guard = guardRequest(request, {
     limiter: explainRateLimiter,
-    maxBodyBytes: 4096,
+    maxBodyBytes: MAX_EXPLAIN_BODY_BYTES,
     requireSameOrigin: true,
   });
   if (!guard.ok) return guard.response;
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return jsonError(API_ERROR.INVALID_JSON, 400);
+    body = await readJsonWithLimit(request, MAX_EXPLAIN_BODY_BYTES);
+  } catch (err) {
+    return errorToResponse(err);
   }
 
   const parsed = ExplainRequestSchema.safeParse(body);

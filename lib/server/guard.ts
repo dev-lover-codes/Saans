@@ -12,6 +12,17 @@ export type GuardOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly response: NextResponse };
 
+function addEnvHost(hosts: Set<string>, rawValue: string | undefined): void {
+  const trimmed = rawValue?.trim();
+  if (!trimmed) return;
+  try {
+    const withScheme = trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+    hosts.add(new URL(withScheme).host.toLowerCase());
+  } catch {
+    // Ignore malformed host env values
+  }
+}
+
 function isAllowedOrigin(request: Request): boolean {
   const originHeader = request.headers.get("origin");
   if (!originHeader) return false;
@@ -23,14 +34,12 @@ function isAllowedOrigin(request: Request): boolean {
     return false;
   }
 
+  // Do NOT trust client-controlled x-forwarded-host headers.
   const allowedHosts = new Set<string>();
-  const reqHost =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const reqHost = request.headers.get("host");
   if (reqHost) {
     const firstHost = reqHost.split(",")[0]?.trim().toLowerCase();
-    if (firstHost) {
-      allowedHosts.add(firstHost);
-    }
+    if (firstHost) allowedHosts.add(firstHost);
   }
 
   try {
@@ -39,22 +48,23 @@ function isAllowedOrigin(request: Request): boolean {
     // Ignore malformed internal request.url
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (siteUrl) {
-    try {
-      allowedHosts.add(new URL(siteUrl).host.toLowerCase());
-    } catch {
-      // Ignore invalid env URL
-    }
-  }
+  addEnvHost(allowedHosts, process.env.NEXT_PUBLIC_SITE_URL);
+  addEnvHost(allowedHosts, process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  addEnvHost(allowedHosts, process.env.VERCEL_URL);
 
   return allowedHosts.has(originHost);
 }
 
 function validateJsonSameOrigin(request: Request): NextResponse | null {
+  const fetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin") {
+    return jsonError(API_ERROR.FORBIDDEN_ORIGIN, 403);
+  }
+
   if (!isAllowedOrigin(request)) {
     return jsonError(API_ERROR.FORBIDDEN_ORIGIN, 403);
   }
+
   const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
   if (!contentType.includes("application/json")) {
     return jsonError(API_ERROR.UNSUPPORTED_MEDIA_TYPE, 415);
@@ -64,7 +74,7 @@ function validateJsonSameOrigin(request: Request): NextResponse | null {
 
 /**
  * Applies shared API route security guards:
- * User-Agent check, optional same-origin + JSON Content-Type check,
+ * User-Agent check, optional same-origin + Sec-Fetch-Site + JSON Content-Type check,
  * Content-Length cap, and sliding-window IP rate limiting.
  */
 export function guardRequest(

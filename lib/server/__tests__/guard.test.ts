@@ -193,5 +193,68 @@ describe("guardRequest", () => {
     ).toBe(true);
     if (prevSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl;
+
+    // Spoofed x-forwarded-host must NOT be trusted
+    const spoofedFwd = new Request("http://localhost:3000/api/explain", {
+      method: "POST",
+      headers: {
+        "user-agent": "Vitest/1.0",
+        host: "localhost:3000",
+        "x-forwarded-host": "attacker.example",
+        origin: "https://attacker.example",
+        "content-type": "application/json",
+      },
+    });
+    expect(
+      guardRequest(spoofedFwd, {
+        limiter,
+        maxBodyBytes: 4096,
+        requireSameOrigin: true,
+      }).ok
+    ).toBe(false);
+
+    // Sec-Fetch-Site blocks cross-site even with matching Origin, allows same-origin
+    const crossSite = new Request("http://localhost:3000/api/explain", {
+      method: "POST",
+      headers: {
+        "user-agent": "Vitest/1.0",
+        host: "localhost:3000",
+        origin: "http://localhost:3000",
+        "sec-fetch-site": "cross-site",
+        "content-type": "application/json",
+      },
+    });
+    expect(
+      guardRequest(crossSite, {
+        limiter,
+        maxBodyBytes: 4096,
+        requireSameOrigin: true,
+      }).ok
+    ).toBe(false);
+
+    const freshLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
+    const prevProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "saans.vercel.app";
+    const sameSite = new Request("http://internal/api/explain", {
+      method: "POST",
+      headers: {
+        "user-agent": "Vitest/1.0",
+        origin: "https://saans.vercel.app",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+      },
+    });
+    expect(
+      guardRequest(sameSite, {
+        limiter: freshLimiter,
+        maxBodyBytes: 4096,
+        requireSameOrigin: true,
+      }).ok
+    ).toBe(true);
+    if (prevProdUrl === undefined) {
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    } else {
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = prevProdUrl;
+    }
   });
 });
