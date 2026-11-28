@@ -17,13 +17,21 @@ export function formatRange(savedMicrograms: number): string {
   return `${Math.max(0, Math.round(safe * (1 - RANGE)))}–${Math.round(safe * (1 + RANGE))}`;
 }
 
-function makeSwap(
-  id: SwapId,
-  title: string,
-  description: string,
-  why: string,
-  saved: number
-): SwapResult {
+interface SwapBuildInput {
+  readonly id: SwapId;
+  readonly title: string;
+  readonly description: string;
+  readonly why: string;
+  readonly saved: number;
+}
+
+function makeSwap({
+  id,
+  title,
+  description,
+  why,
+  saved,
+}: SwapBuildInput): SwapResult {
   const safe = Math.max(0, saved);
   return {
     id,
@@ -95,34 +103,34 @@ export function computeSwaps(
   return {
     baselineDose,
     swaps: [
-      makeSwap(
-        "shiftWalk",
-        "Shift the walk",
-        `Move your flexible outing to ${walkLabel}, the cleanest hour.`,
-        `Why this works: ${walkLabel} is about ${cleanPm} µg/m³ instead of ${oldPm} µg/m³, saving ${formatRange(walkSaved)} µg.`,
-        walkSaved
-      ),
-      makeSwap(
-        "closeAtPeak",
-        "Close up at the peak",
-        `Keep windows shut ${peakRange}.`,
-        `Why this works: shutting windows during the ${Math.round(peak.mean)} µg/m³ peak cuts indoor smoke by ${formatRange(closeSaved)} µg.`,
-        closeSaved
-      ),
-      makeSwap(
-        "purifier",
-        "Run a purifier",
-        "Indoor air cleaner all day (lowers indoor share).",
-        `Why this works: cleaning indoor air across resting hours removes ${formatRange(purifierSaved)} µg a day.`,
-        purifierSaved
-      ),
-      makeSwap(
-        "mask",
-        "Fitted mask outside",
-        "Well-fitted N95-type mask for your outdoor trips.",
-        `Why this works: walking breathes twice as fast as resting; a fitted mask saves ${formatRange(maskSaved)} µg outside.`,
-        maskSaved
-      ),
+      makeSwap({
+        id: "shiftWalk",
+        title: "Shift the walk",
+        description: `Move your flexible outing to ${walkLabel}, the cleanest hour.`,
+        why: `Why this works: ${walkLabel} is about ${cleanPm} µg/m³ instead of ${oldPm} µg/m³, saving ${formatRange(walkSaved)} µg.`,
+        saved: walkSaved,
+      }),
+      makeSwap({
+        id: "closeAtPeak",
+        title: "Close up at the peak",
+        description: `Keep windows shut ${peakRange}.`,
+        why: `Why this works: shutting windows during the ${Math.round(peak.mean)} µg/m³ peak cuts indoor smoke by ${formatRange(closeSaved)} µg.`,
+        saved: closeSaved,
+      }),
+      makeSwap({
+        id: "purifier",
+        title: "Run a purifier",
+        description: "Indoor air cleaner all day (lowers indoor share).",
+        why: `Why this works: cleaning indoor air across resting hours removes ${formatRange(purifierSaved)} µg a day.`,
+        saved: purifierSaved,
+      }),
+      makeSwap({
+        id: "mask",
+        title: "Fitted mask outside",
+        description: "Well-fitted N95-type mask for your outdoor trips.",
+        why: `Why this works: walking breathes twice as fast as resting; a fitted mask saves ${formatRange(maskSaved)} µg outside.`,
+        saved: maskSaved,
+      }),
     ],
   };
 }

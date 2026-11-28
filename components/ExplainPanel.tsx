@@ -7,6 +7,13 @@ interface ExplainPanelProps {
   readonly onExplain: () => void;
 }
 
+function chipLabel(state: ExplainState): string {
+  if (!state.text) return "Plain-English summary";
+  return state.usedAI
+    ? "Written by AI, numbers by Saans"
+    : "Built-in explanation";
+}
+
 /**
  * Interactive "Explain it simply" panel backed by /api/explain.
  * Shows whether the text came from Gemini (placeholders validated) or the built-in template.
@@ -16,13 +23,7 @@ export function ExplainPanel({ state, onExplain }: ExplainPanelProps) {
     <div className="explain-box rv">
       <div className="explain-head">
         <div>
-          <span className="chip">
-            {state.text
-              ? state.usedAI
-                ? "Written by AI, numbers by Saans"
-                : "Built-in explanation"
-              : "Plain-English summary"}
-          </span>
+          <span className="chip">{chipLabel(state)}</span>
         </div>
         <button
           type="button"

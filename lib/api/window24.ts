@@ -47,16 +47,18 @@ function fillSmallGaps(slice: readonly (number | null)[]): number[] {
 
     let prev: number | null = null;
     for (let p = i - 1; p >= 0; p--) {
-      if (slice[p] !== null && slice[p] !== undefined) {
-        prev = slice[p]!;
+      const candidate = slice[p];
+      if (candidate !== null && candidate !== undefined) {
+        prev = candidate;
         break;
       }
     }
 
     let next: number | null = null;
     for (let n = i + 1; n < slice.length; n++) {
-      if (slice[n] !== null && slice[n] !== undefined) {
-        next = slice[n]!;
+      const candidate = slice[n];
+      if (candidate !== null && candidate !== undefined) {
+        next = candidate;
         break;
       }
     }

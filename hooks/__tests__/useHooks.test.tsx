@@ -157,7 +157,7 @@ describe("useSaansState", () => {
     });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("{}", { status: 500 }))
+      vi.fn(() => Promise.resolve(new Response("{}", { status: 500 })))
     );
 
     const div = document.createElement("div");

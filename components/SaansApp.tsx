@@ -73,7 +73,9 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
           onCityChange={setCityInput}
           household={household}
           onHouseholdChange={setHousehold}
-          onSearch={searchCity}
+          onSearch={(city) => {
+            void searchCity(city);
+          }}
           loading={air.loading}
           statusMessage={air.statusMessage}
           statusWarn={air.statusWarn}
@@ -88,14 +90,14 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
           windowLength={windowLength}
           onWindowLengthChange={setWindowLength}
           explainState={explainState}
-          onExplain={() =>
-            requestExplanation({
+          onExplain={() => {
+            void requestExplanation({
               place: air.place,
               household,
               pm24: air.pm24,
               startHour: air.startHour,
-            })
-          }
+            });
+          }}
         />
 
         <HowAccordion />

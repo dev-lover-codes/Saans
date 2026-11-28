@@ -11,17 +11,25 @@ const HOUSEHOLD_PHRASE: Record<HouseholdType, string> = {
   "outdoor-worker": "an outdoor work routine",
 };
 
+export interface TemplateExplainInput {
+  readonly swaps: readonly SwapResult[];
+  readonly place: string;
+  readonly pm24: readonly number[];
+  readonly household?: HouseholdType;
+  readonly startHour?: number;
+}
+
 /**
  * Built-in deterministic explanation builder used whenever AI_MODE !== "live",
  * no API key is configured, or AI output fails safety validation.
  */
-export function buildTemplateText(
-  swaps: readonly SwapResult[],
-  place: string,
-  pm24: readonly number[],
-  household: HouseholdType = "default",
-  startHour = 0
-): string {
+export function buildTemplateText({
+  swaps,
+  place,
+  pm24,
+  household = "default",
+  startHour = 0,
+}: TemplateExplainInput): string {
   const values = buildPlaceholderValues(swaps, pm24, startHour);
   const routine = HOUSEHOLD_PHRASE[household];
   const safePlace = place.replace(/[^\p{L}\s.,'-]/gu, "").trim() || "your city";

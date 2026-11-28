@@ -11,6 +11,29 @@ export interface GroundStation {
 
 const OPENAQ_TIMEOUT_MS = 3000;
 
+async function fetchLatestSensorValue(
+  apiKey: string,
+  stationId: number,
+  pm25SensorId: number | undefined,
+  signal: AbortSignal
+): Promise<number | null> {
+  const latestUrl = `https://api.openaq.org/v3/locations/${stationId}/latest`;
+  const latestRes = await fetch(latestUrl, {
+    headers: { "X-API-Key": apiKey },
+    signal,
+    next: { revalidate: 900 },
+  });
+  if (!latestRes.ok) return null;
+
+  const latestParsed = OpenAqLatestSchema.safeParse(await latestRes.json());
+  if (!latestParsed.success) return null;
+
+  const reading = pm25SensorId
+    ? latestParsed.data.results.find((r) => r.sensorsId === pm25SensorId)
+    : latestParsed.data.results[0];
+  return reading ? reading.value : null;
+}
+
 /**
  * Fetches the nearest OpenAQ v3 PM2.5 ground station reading when `OPENAQ_API_KEY` is configured.
  * Silently returns `null` if the key is absent, the call times out, or validation fails.
@@ -38,32 +61,22 @@ export async function fetchGroundStation(
     if (!locRes.ok) return null;
 
     const locParsed = OpenAqLocationsSchema.safeParse(await locRes.json());
-    if (!locParsed.success) return null;
-    const station = locParsed.data.results[0];
+    const station = locParsed.success ? locParsed.data.results[0] : undefined;
     if (!station) return null;
 
     const pm25Sensor = station.sensors?.find(
       (s) => s.parameter.name.toLowerCase() === "pm25"
     );
-
-    const latestUrl = `https://api.openaq.org/v3/locations/${station.id}/latest`;
-    const latestRes = await fetch(latestUrl, {
-      headers: { "X-API-Key": apiKey },
-      signal: controller.signal,
-      next: { revalidate: 900 },
-    });
-    if (!latestRes.ok) return null;
-
-    const latestParsed = OpenAqLatestSchema.safeParse(await latestRes.json());
-    if (!latestParsed.success) return null;
-
-    const reading = pm25Sensor
-      ? latestParsed.data.results.find((r) => r.sensorsId === pm25Sensor.id)
-      : latestParsed.data.results[0];
-    if (!reading) return null;
+    const value = await fetchLatestSensorValue(
+      apiKey,
+      station.id,
+      pm25Sensor?.id,
+      controller.signal
+    );
+    if (value === null) return null;
 
     return {
-      value: Math.round(reading.value * 10) / 10,
+      value: Math.round(value * 10) / 10,
       distanceKm: Math.round(((station.distance ?? 0) / 1000) * 10) / 10,
       name: station.name ?? "Nearest station",
     };

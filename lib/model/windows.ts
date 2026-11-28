@@ -89,5 +89,5 @@ export function bandFor(value: number): AirBand {
       return band;
     }
   }
-  return BANDS[BANDS.length - 1]!;
+  return BANDS[3];
 }

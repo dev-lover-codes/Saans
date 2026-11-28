@@ -34,8 +34,11 @@ describe("computeSwaps", () => {
     const res = computeSwaps(SAMPLE_PM24, "default", 0);
     const base = baselinePlan(SAMPLE_PM24, "default");
     const baseDose = dayDose(base);
-    const purifierSwap = res.swaps.find((s) => s.id === "purifier")!;
-    const maskSwap = res.swaps.find((s) => s.id === "mask")!;
+    const purifierSwap = res.swaps.find((s) => s.id === "purifier");
+    const maskSwap = res.swaps.find((s) => s.id === "mask");
+    expect(purifierSwap).toBeDefined();
+    expect(maskSwap).toBeDefined();
+    if (!purifierSwap || !maskSwap) return;
 
     // Combined purifier + mask is less than or equal to sum? Actually they affect disjoint hours (indoor vs outdoor),
     // while shiftWalk + mask WOULD overlap. Verify shiftWalk + mask individually equal baseline - single-swap dose.
@@ -49,8 +52,8 @@ describe("computeSwaps", () => {
   it("handles all-equal values and all-zero values cleanly", () => {
     const flat = Array.from({ length: 24 }, () => 80);
     const flatRes = computeSwaps(flat, "default", 0);
-    const walkFlat = flatRes.swaps.find((s) => s.id === "shiftWalk")!;
-    expect(walkFlat.savedMicrograms).toBe(0);
+    const walkFlat = flatRes.swaps.find((s) => s.id === "shiftWalk");
+    expect(walkFlat?.savedMicrograms).toBe(0);
 
     const zeros = Array.from({ length: 24 }, () => 0);
     const zeroRes = computeSwaps(zeros, "school-family", 6);
@@ -72,7 +75,7 @@ describe("computeSwaps", () => {
 
     for (let trial = 0; trial < 40; trial++) {
       const pm = Array.from({ length: 24 }, () => Math.round(rng() * 350));
-      const hh = households[trial % households.length]!;
+      const hh = households[trial % households.length] ?? "default";
       const res = computeSwaps(pm, hh, trial % 24);
       for (const s of res.swaps) {
         expect(s.savedMicrograms).toBeGreaterThanOrEqual(0);

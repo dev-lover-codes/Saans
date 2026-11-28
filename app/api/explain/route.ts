@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const { place, household, pm24, startHour = 0 } = parsed.data;
   const { swaps } = computeSwaps(pm24, household, startHour);
-  const result = await explain(swaps, household, place, pm24, startHour);
+  const result = await explain({ swaps, household, place, pm24, startHour });
 
   return NextResponse.json(result, { status: 200, headers: EXPLAIN_HEADERS });
 }

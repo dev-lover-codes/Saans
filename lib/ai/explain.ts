@@ -49,27 +49,37 @@ function buildSafePrompt(
   ].join("\n");
 }
 
+export interface ExplainInput {
+  readonly swaps: readonly SwapResult[];
+  readonly household: HouseholdType;
+  readonly place: string;
+  readonly pm24: readonly number[];
+  readonly startHour?: number;
+}
+
 /**
  * Produces a number-safe family explanation for the computed breath-budget swaps.
  * Falls back deterministically to the built-in template whenever AI_MODE !== "live",
  * GEMINI_API_KEY is absent, Gemini fails, or the AI output invents any digit.
  */
-export async function explain(
-  swaps: readonly SwapResult[],
-  household: HouseholdType,
-  place: string,
-  pm24: readonly number[],
-  startHour = 0
-): Promise<ExplainResult> {
+export async function explain({
+  swaps,
+  household,
+  place,
+  pm24,
+  startHour = 0,
+}: ExplainInput): Promise<ExplainResult> {
+  const fallback = () => ({
+    text: buildTemplateText({ swaps, place, pm24, household, startHour }),
+    usedAI: false,
+  });
+
   const isLive =
     process.env.AI_MODE === "live" &&
     Boolean(process.env.GEMINI_API_KEY?.trim());
 
   if (!isLive) {
-    return {
-      text: buildTemplateText(swaps, place, pm24, household, startHour),
-      usedAI: false,
-    };
+    return fallback();
   }
 
   try {
@@ -78,10 +88,7 @@ export async function explain(
     const cleaned = stripHtml(rawAiText).trim();
 
     if (!validatePlaceholders(cleaned)) {
-      return {
-        text: buildTemplateText(swaps, place, pm24, household, startHour),
-        usedAI: false,
-      };
+      return fallback();
     }
 
     const values = buildPlaceholderValues(swaps, pm24, startHour);
@@ -90,9 +97,6 @@ export async function explain(
       usedAI: true,
     };
   } catch {
-    return {
-      text: buildTemplateText(swaps, place, pm24, household, startHour),
-      usedAI: false,
-    };
+    return fallback();
   }
 }

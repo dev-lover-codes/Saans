@@ -44,7 +44,10 @@ function isAllowedOrigin(request: Request): boolean {
   const reqHost =
     request.headers.get("x-forwarded-host") || request.headers.get("host");
   if (reqHost) {
-    allowedHosts.add(reqHost.split(",")[0]!.trim().toLowerCase());
+    const firstHost = reqHost.split(",")[0]?.trim().toLowerCase();
+    if (firstHost) {
+      allowedHosts.add(firstHost);
+    }
   }
 
   try {
@@ -65,6 +68,17 @@ function isAllowedOrigin(request: Request): boolean {
   return allowedHosts.has(originHost);
 }
 
+function validateJsonSameOrigin(request: Request): NextResponse | null {
+  if (!isAllowedOrigin(request)) {
+    return apiError("FORBIDDEN_ORIGIN", 403);
+  }
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (!contentType.includes("application/json")) {
+    return apiError("UNSUPPORTED_MEDIA_TYPE", 415);
+  }
+  return null;
+}
+
 /**
  * Applies shared API route security guards:
  * User-Agent check, optional same-origin + JSON Content-Type check,
@@ -80,17 +94,8 @@ export function guardRequest(
   }
 
   if (options.requireSameOrigin) {
-    if (!isAllowedOrigin(request)) {
-      return { ok: false, response: apiError("FORBIDDEN_ORIGIN", 403) };
-    }
-    const contentType =
-      request.headers.get("content-type")?.toLowerCase() ?? "";
-    if (!contentType.includes("application/json")) {
-      return {
-        ok: false,
-        response: apiError("UNSUPPORTED_MEDIA_TYPE", 415),
-      };
-    }
+    const originErr = validateJsonSameOrigin(request);
+    if (originErr) return { ok: false, response: originErr };
   }
 
   const contentLength = request.headers.get("content-length");

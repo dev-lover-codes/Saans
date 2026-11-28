@@ -3,6 +3,11 @@ import { GET, airRateLimiter } from "@/app/api/air/route";
 import { fetchGroundStation } from "@/lib/api/openaq";
 import { DataGapError, pickWindow24 } from "@/lib/api/window24";
 
+function reqUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  return input instanceof Request ? input.url : input.href;
+}
+
 function makeTimesAndValues(count = 48, nullIndices: number[] = []) {
   const base = Date.UTC(2026, 10, 27, 0, 0, 0);
   const times: string[] = [];
@@ -88,30 +93,34 @@ describe("optional OpenAQ ground station", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("openaq.org/v3/locations?")) {
-          return new Response(
-            JSON.stringify({
-              results: [
-                {
-                  id: 101,
-                  name: "ITO Station",
-                  distance: 3200,
-                  sensors: [{ id: 55, parameter: { name: "pm25" } }],
-                },
-              ],
-            }),
-            { status: 200 }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                results: [
+                  {
+                    id: 101,
+                    name: "ITO Station",
+                    distance: 3200,
+                    sensors: [{ id: 55, parameter: { name: "pm25" } }],
+                  },
+                ],
+              }),
+              { status: 200 }
+            )
           );
         }
         if (url.includes("openaq.org/v3/locations/101/latest")) {
-          return new Response(
-            JSON.stringify({ results: [{ sensorsId: 55, value: 142.34 }] }),
-            { status: 200 }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ results: [{ sensorsId: 55, value: 142.34 }] }),
+              { status: 200 }
+            )
           );
         }
-        return new Response("not found", { status: 404 });
+        return Promise.resolve(new Response("not found", { status: 404 }));
       })
     );
 
@@ -123,81 +132,98 @@ describe("optional OpenAQ ground station", () => {
     process.env.OPENAQ_API_KEY = "test-openaq";
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("error", { status: 500 }))
+      vi.fn(() => Promise.resolve(new Response("error", { status: 500 })))
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () => new Response(JSON.stringify({ bad: true }), { status: 200 })
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ bad: true }), { status: 200 })
+        )
       )
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
+      vi.fn(() =>
+        Promise.resolve(
           new Response(JSON.stringify({ results: [] }), { status: 200 })
+        )
       )
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("locations?")) {
-          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
-            status: 200,
-          });
+          return Promise.resolve(
+            new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+              status: 200,
+            })
+          );
         }
-        return new Response("down", { status: 502 });
+        return Promise.resolve(new Response("down", { status: 502 }));
       })
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("locations?")) {
-          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
-            status: 200,
-          });
+          return Promise.resolve(
+            new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+              status: 200,
+            })
+          );
         }
-        return new Response(JSON.stringify({ bad: true }), { status: 200 });
+        return Promise.resolve(
+          new Response(JSON.stringify({ bad: true }), { status: 200 })
+        );
       })
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("locations?")) {
-          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
-            status: 200,
-          });
+          return Promise.resolve(
+            new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+              status: 200,
+            })
+          );
         }
-        return new Response(JSON.stringify({ results: [] }), { status: 200 });
+        return Promise.resolve(
+          new Response(JSON.stringify({ results: [] }), { status: 200 })
+        );
       })
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("locations?")) {
-          return new Response(JSON.stringify({ results: [{ id: 5 }] }), {
-            status: 200,
-          });
+          return Promise.resolve(
+            new Response(JSON.stringify({ results: [{ id: 5 }] }), {
+              status: 200,
+            })
+          );
         }
-        return new Response(
-          JSON.stringify({ results: [{ sensorsId: 1, value: 42.2 }] }),
-          { status: 200 }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ results: [{ sensorsId: 1, value: 42.2 }] }),
+            { status: 200 }
+          )
         );
       })
     );
@@ -209,9 +235,7 @@ describe("optional OpenAQ ground station", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
-        throw new Error("network");
-      })
+      vi.fn(() => Promise.reject(new Error("network")))
     );
     expect(await fetchGroundStation(28.6, 77.2)).toBeNull();
   });
@@ -237,29 +261,33 @@ describe("GET /api/air", () => {
     const { times, pm2_5 } = makeTimesAndValues(48);
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("geocoding-api.open-meteo.com")) {
-          return new Response(
-            JSON.stringify({
-              results: [
-                {
-                  name: "Delhi",
-                  country: "India",
-                  latitude: 28.65,
-                  longitude: 77.23,
-                },
-              ],
-            }),
-            { status: 200 }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                results: [
+                  {
+                    name: "Delhi",
+                    country: "India",
+                    latitude: 28.65,
+                    longitude: 77.23,
+                  },
+                ],
+              }),
+              { status: 200 }
+            )
           );
         }
-        return new Response(
-          JSON.stringify({
-            utc_offset_seconds: 19800,
-            hourly: { time: times, pm2_5 },
-          }),
-          { status: 200 }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              utc_offset_seconds: 19800,
+              hourly: { time: times, pm2_5 },
+            }),
+            { status: 200 }
+          )
         );
       })
     );
@@ -291,9 +319,10 @@ describe("GET /api/air", () => {
   it("returns 404 when geocoding finds no city", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
+      vi.fn(() =>
+        Promise.resolve(
           new Response(JSON.stringify({ results: [] }), { status: 200 })
+        )
       )
     );
     const res = await GET(makeReq("?city=Nowhereville"));
@@ -303,53 +332,59 @@ describe("GET /api/air", () => {
   it("returns 502 on upstream 500, timeout, or malformed JSON", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("server down", { status: 500 }))
+      vi.fn(() => Promise.resolve(new Response("server down", { status: 500 })))
     );
     expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      vi.fn(() => {
         const err = new Error("aborted");
         err.name = "AbortError";
-        throw err;
+        return Promise.reject(err);
       })
     );
     expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("not-json", { status: 200 }))
+      vi.fn(() => Promise.resolve(new Response("not-json", { status: 200 })))
     );
     expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
         if (url.includes("geocoding-api.open-meteo.com")) {
-          return new Response(JSON.stringify({ results: "bad" }), {
-            status: 200,
-          });
-        }
-        return new Response("{}", { status: 200 });
-      })
-    );
-    expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.includes("geocoding-api.open-meteo.com")) {
-          return new Response(
-            JSON.stringify({
-              results: [{ name: "Delhi", latitude: 28.6, longitude: 77.2 }],
-            }),
-            { status: 200 }
+          return Promise.resolve(
+            new Response(JSON.stringify({ results: "bad" }), {
+              status: 200,
+            })
           );
         }
-        return new Response(JSON.stringify({ wrong: true }), { status: 200 });
+        return Promise.resolve(new Response("{}", { status: 200 }));
+      })
+    );
+    expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = reqUrl(input);
+        if (url.includes("geocoding-api.open-meteo.com")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                results: [{ name: "Delhi", latitude: 28.6, longitude: 77.2 }],
+              }),
+              { status: 200 }
+            )
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ wrong: true }), { status: 200 })
+        );
       })
     );
     expect((await GET(makeReq("?city=Delhi"))).status).toBe(502);
@@ -358,9 +393,10 @@ describe("GET /api/air", () => {
   it("returns 429 when rate limit is exceeded", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
+      vi.fn(() =>
+        Promise.resolve(
           new Response(JSON.stringify({ results: [] }), { status: 200 })
+        )
       )
     );
     for (let i = 0; i < 20; i++) {

@@ -134,7 +134,17 @@ describe("Saans secondary sections and full app", () => {
       uniform2f: vi.fn(),
       drawArrays: vi.fn(),
     };
-    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    const origDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      "getContext"
+    );
+    const origFn = origDescriptor?.value as
+      | ((
+          this: HTMLCanvasElement,
+          kind: "2d",
+          options?: CanvasRenderingContext2DSettings
+        ) => RenderingContext | null)
+      | undefined;
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       function (
         this: HTMLCanvasElement,
@@ -144,11 +154,13 @@ describe("Saans secondary sections and full app", () => {
         if (kind === "webgl2") {
           return mockGl as unknown as WebGL2RenderingContext;
         }
-        return origGetContext.call(
-          this,
-          kind as "2d",
-          options as CanvasRenderingContext2DSettings
-        );
+        return origFn
+          ? origFn.call(
+              this,
+              kind as "2d",
+              options as CanvasRenderingContext2DSettings
+            )
+          : null;
       } as typeof HTMLCanvasElement.prototype.getContext
     );
 
@@ -263,7 +275,9 @@ describe("Saans secondary sections and full app", () => {
     const { swaps } = computeSwaps(SAMPLE_PM24, "default", 0);
     render(<SwapStory swaps={swaps} reducedMotion={false} />);
 
-    const track = document.getElementById("track")!;
+    const track = document.getElementById("track");
+    expect(track).not.toBeNull();
+    if (!track) return;
     Object.defineProperty(track, "offsetHeight", {
       value: 2000,
       configurable: true,
@@ -285,24 +299,30 @@ describe("Saans secondary sections and full app", () => {
     });
 
     fireEvent.scroll(window);
-    expect(
-      parseFloat(document.getElementById("prog")!.style.width)
-    ).toBeGreaterThan(0);
+    const prog = document.getElementById("prog");
+    expect(parseFloat(prog?.style.width ?? "0")).toBeGreaterThan(0);
   });
 
   it("renders SaansApp shell and triggers Explain it simply", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+      vi.fn((input: RequestInfo | URL) => {
+        let url = "";
+        if (typeof input === "string") {
+          url = input;
+        } else {
+          url = input instanceof Request ? input.url : input.href;
+        }
         if (url.includes("/api/explain")) {
-          return new Response(
-            JSON.stringify({ text: "Easy summary", usedAI: false }),
-            { status: 200 }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ text: "Easy summary", usedAI: false }),
+              { status: 200 }
+            )
           );
         }
-        return new Response("{}", { status: 500 });
+        return Promise.resolve(new Response("{}", { status: 500 }));
       })
     );
 

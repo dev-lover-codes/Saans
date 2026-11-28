@@ -17,8 +17,8 @@ describe("useAirData", () => {
     const onSkyTarget = vi.fn();
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
+      vi.fn(() =>
+        Promise.resolve(
           new Response(
             JSON.stringify({
               place: "Delhi",
@@ -32,6 +32,7 @@ describe("useAirData", () => {
             }),
             { status: 200 }
           )
+        )
       )
     );
 

@@ -36,7 +36,7 @@ export interface AirBand {
 }
 
 /** PM2.5 display bands in µg/m³ (⚠️ UNVERIFIED — check against a trusted source before the final submit). */
-export const BANDS: readonly AirBand[] = [
+export const BANDS = [
   { id: "good", label: "Good ≤ 30", color: "#8fc3a0", maxInclusive: 30 },
   { id: "fair", label: "Fair 31–60", color: "#e0c35a", maxInclusive: 60 },
   { id: "poor", label: "Poor 61–120", color: "#e08a3c", maxInclusive: 120 },
@@ -46,7 +46,7 @@ export const BANDS: readonly AirBand[] = [
     color: "#b8402a",
     maxInclusive: Number.POSITIVE_INFINITY,
   },
-] as const;
+] as const satisfies readonly AirBand[];
 
 /** Labelled fallback 24-hour PM2.5 sample profile (µg/m³) shown before a live city is loaded. */
 export const SAMPLE_PM24: readonly number[] = [

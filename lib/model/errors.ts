@@ -11,10 +11,11 @@ export class ModelError extends Error {
 
 /** Validates that a PM2.5 series has exactly 24 finite non-negative numbers. */
 export function assertValidPm24(pm24: readonly number[]): void {
-  if (!Array.isArray(pm24) || pm24.length !== 24) {
+  const maybeArray: unknown = pm24;
+  if (!Array.isArray(maybeArray) || maybeArray.length !== 24) {
     throw new ModelError(
       "INVALID_PM24_LENGTH",
-      `Expected 24 hourly PM2.5 values, received ${Array.isArray(pm24) ? pm24.length : "non-array"}.`
+      `Expected 24 hourly PM2.5 values, received ${Array.isArray(maybeArray) ? maybeArray.length : "non-array"}.`
     );
   }
   for (let i = 0; i < pm24.length; i++) {

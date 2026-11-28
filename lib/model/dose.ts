@@ -54,6 +54,12 @@ export function dose(
   return pm * rate * hours * ratio;
 }
 
+function indoorRatioFor(plan: DayPlan, hour: number): number {
+  if (plan.purifier) return RATIO_PURIFIER;
+  const isPeak = hour >= plan.peakFrom && hour < plan.peakTo;
+  return plan.closePeak && isPeak ? RATIO_CLOSED : RATIO_OPEN;
+}
+
 /**
  * Computes total 24-hour PM2.5 dose (µg) for a given daily routine plan.
  */
@@ -72,13 +78,7 @@ export function dayDose(plan: DayPlan): number {
       total += dose(pm, RATE_WALK, 1, outdoorFactor);
       continue;
     }
-    const isPeak = h >= plan.peakFrom && h < plan.peakTo;
-    const indoorRatio = plan.purifier
-      ? RATIO_PURIFIER
-      : plan.closePeak && isPeak
-        ? RATIO_CLOSED
-        : RATIO_OPEN;
-    total += dose(pm, RATE_REST, 1, indoorRatio);
+    total += dose(pm, RATE_REST, 1, indoorRatioFor(plan, h));
   }
 
   return total;

@@ -147,7 +147,8 @@ test.describe("Saans E2E", () => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     await page.evaluate(() => {
-      const track = document.getElementById("track")!;
+      const track = document.getElementById("track");
+      if (!track) throw new Error("Missing #track");
       const trackTop = track.getBoundingClientRect().top + window.scrollY;
       const midScroll =
         trackTop + (track.offsetHeight - window.innerHeight) * 0.75;
@@ -156,16 +157,16 @@ test.describe("Saans E2E", () => {
 
     await expect(page.locator(".scard.on")).toHaveCount(4);
     const metrics = await page.evaluate(() => {
-      const stick = document.querySelector(".story-stick")!;
+      const stick = document.querySelector(".story-stick");
+      const prog = document.getElementById("prog");
+      if (!stick || !prog) throw new Error("Missing story elements");
       return {
         stickTop: stick.getBoundingClientRect().top,
         sk: parseFloat(
           getComputedStyle(document.documentElement).getPropertyValue("--sk") ||
             "0"
         ),
-        progWidth: parseFloat(
-          document.getElementById("prog")!.style.width || "0"
-        ),
+        progWidth: parseFloat(prog.style.width || "0"),
       };
     });
 
