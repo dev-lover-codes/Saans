@@ -2,19 +2,19 @@
 
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { Colony } from "@/components/Colony";
-import { FinalCta } from "@/components/FinalCta";
-import { Hero } from "@/components/Hero";
-import { HowAccordion } from "@/components/HowAccordion";
-import { Nav } from "@/components/Nav";
-import { Playbook } from "@/components/Playbook";
-import { SwapStory } from "@/components/SwapStory";
-import { TodaySection } from "@/components/TodaySection";
+import { Hero } from "@/components/hero/Hero";
+import { Nav } from "@/components/layout/Nav";
+import { Colony } from "@/components/sections/Colony";
+import { FinalCta } from "@/components/sections/FinalCta";
+import { Playbook } from "@/components/sections/Playbook";
+import { HowAccordion } from "@/components/story/HowAccordion";
+import { SwapStory } from "@/components/story/SwapStory";
+import { TodaySection } from "@/components/today/TodaySection";
 import { useSaansState } from "@/hooks/useSaansState";
 import { getHouseholdProfile } from "@/lib/model/household";
 
 const FogCanvas = dynamic(
-  () => import("@/components/FogCanvas").then((m) => m.FogCanvas),
+  () => import("@/components/hero/FogCanvas").then((m) => m.FogCanvas),
   {
     ssr: false,
     loading: () => (

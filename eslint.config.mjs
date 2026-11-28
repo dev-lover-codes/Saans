@@ -39,6 +39,7 @@ const eslintConfig = defineConfig([
       "**/__tests__/**",
       "**/*.test.ts",
       "**/*.test.tsx",
+      "test/**",
       "e2e/**",
       "vitest.setup.ts",
     ],

@@ -1,6 +1,6 @@
-import { fetchGroundStation } from "@/lib/api/openaq";
-import { fetchPm25, geocodeCity } from "@/lib/api/openmeteo";
-import { pickWindow24 } from "@/lib/api/window24";
+import { fetchGroundStation } from "@/lib/server/openaq";
+import { fetchPm25, geocodeCity } from "@/lib/server/openmeteo";
+import { pickWindow24 } from "@/lib/server/window24";
 import { AirResponseSchema, type AirResponse } from "@/lib/schemas/air";
 
 /**

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getClientIp, type RateLimiter } from "@/lib/api/rateLimit";
+import { getClientIp, type RateLimiter } from "@/lib/server/rateLimit";
 
 export interface GuardOptions {
   readonly limiter: RateLimiter;

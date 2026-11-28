@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { guardRequest } from "@/lib/api/guard";
-import { createRateLimiter, getClientIp } from "@/lib/api/rateLimit";
+import { guardRequest } from "@/lib/server/guard";
+import { createRateLimiter, getClientIp } from "@/lib/server/rateLimit";
 
 describe("getClientIp", () => {
   it("ignores spoofed x-forwarded-for and validates with isIP", () => {

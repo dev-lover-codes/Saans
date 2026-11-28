@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CityForm } from "@/components/CityForm";
-import { CityLayer } from "@/components/CityLayer";
-import { HeroHeading } from "@/components/HeroHeading";
-import { SkyToggle } from "@/components/SkyToggle";
+import { CityForm } from "@/components/hero/CityForm";
+import { CityLayer } from "@/components/hero/CityLayer";
+import { HeroHeading } from "@/components/hero/HeroHeading";
+import { SkyToggle } from "@/components/hero/SkyToggle";
 import type { HouseholdType } from "@/lib/schemas/domain";
 
 interface HeroProps {

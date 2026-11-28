@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchCityAir } from "@/lib/api/clientAir";
+import { fetchCityAir } from "@/lib/client/airClient";
 import { SAMPLE_PM24 } from "@/lib/model/constants";
 import type { GroundStation } from "@/lib/schemas/air";
 import type { HouseholdType } from "@/lib/schemas/domain";
-import { loadPrefs, savePrefs } from "@/lib/storage";
+import { loadPrefs, savePrefs } from "@/lib/client/storage";
 
 export interface AirState {
   readonly pm24: readonly number[];

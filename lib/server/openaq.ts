@@ -1,7 +1,7 @@
 import {
   OpenAqLatestSchema,
   OpenAqLocationsSchema,
-} from "@/lib/schemas/openmeteo";
+} from "@/lib/schemas/openaq";
 
 export interface GroundStation {
   readonly value: number;

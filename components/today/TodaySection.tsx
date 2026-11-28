@@ -1,6 +1,6 @@
-import { ExplainPanel } from "@/components/ExplainPanel";
-import { TodayCard } from "@/components/TodayCard";
-import { WindowOracle } from "@/components/WindowOracle";
+import { ExplainPanel } from "@/components/today/ExplainPanel";
+import { TodayCard } from "@/components/today/TodayCard";
+import { WindowOracle } from "@/components/today/WindowOracle";
 import type { AirState } from "@/hooks/useAirData";
 import type { ExplainState } from "@/hooks/useExplain";
 import type { HouseholdProfile } from "@/lib/model/household";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, airRateLimiter } from "@/app/api/air/route";
-import { fetchGroundStation } from "@/lib/api/openaq";
-import { DataGapError, pickWindow24 } from "@/lib/api/window24";
+import { fetchGroundStation } from "@/lib/server/openaq";
+import { DataGapError, pickWindow24 } from "@/lib/server/window24";
 
 function reqUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;

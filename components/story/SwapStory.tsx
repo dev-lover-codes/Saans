@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CityLayer } from "@/components/CityLayer";
+import { CityLayer } from "@/components/hero/CityLayer";
 import { formatRange } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
 

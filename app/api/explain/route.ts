@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { explain } from "@/lib/ai/explain";
-import { guardRequest } from "@/lib/api/guard";
-import { createRateLimiter } from "@/lib/api/rateLimit";
+import { guardRequest } from "@/lib/server/guard";
+import { createRateLimiter } from "@/lib/server/rateLimit";
 import { computeSwaps } from "@/lib/model/swaps";
 import { HouseholdSchema, Pm24Schema } from "@/lib/schemas/domain";
 

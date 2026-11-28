@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadPrefs, savePrefs } from "@/lib/storage";
+import { loadPrefs, savePrefs } from "@/lib/client/storage";
 
 describe("localStorage prefs wrapper", () => {
   beforeEach(() => {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PmChart } from "@/components/PmChart";
-import { PmTable } from "@/components/PmTable";
-import { StatRow } from "@/components/StatRow";
+import { PmChart } from "@/components/today/PmChart";
+import { PmTable } from "@/components/today/PmTable";
+import { StatRow } from "@/components/today/StatRow";
 import { bestWindow } from "@/lib/model/windows";
 import type { GroundStation } from "@/lib/schemas/air";
 

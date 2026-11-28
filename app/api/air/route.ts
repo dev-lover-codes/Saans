@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { buildAirResponse } from "@/lib/api/airService";
-import { guardRequest } from "@/lib/api/guard";
-import { CityNotFoundError, UpstreamError } from "@/lib/api/openmeteo";
-import { createRateLimiter } from "@/lib/api/rateLimit";
-import { DataGapError } from "@/lib/api/window24";
-import { CityQuerySchema } from "@/lib/schemas/openmeteo";
+import { buildAirResponse } from "@/lib/server/airService";
+import { guardRequest } from "@/lib/server/guard";
+import { CityNotFoundError, UpstreamError } from "@/lib/server/openmeteo";
+import { createRateLimiter } from "@/lib/server/rateLimit";
+import { DataGapError } from "@/lib/server/window24";
+import { CityQuerySchema } from "@/lib/schemas/query";
 
 export const dynamic = "force-dynamic";
 

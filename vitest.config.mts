@@ -19,6 +19,7 @@ export default defineConfig({
       exclude: [
         "**/__tests__/**",
         "**/index.ts",
+        "test/**",
         "app/layout.tsx",
         "app/page.tsx",
         "app/robots.ts",
