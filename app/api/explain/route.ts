@@ -1,30 +1,14 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
+import type { NextResponse } from "next/server";
 import { explain } from "@/lib/ai/explain";
-import { guardRequest } from "@/lib/server/guard";
-import { createRateLimiter } from "@/lib/server/rateLimit";
 import { computeSwaps } from "@/lib/model/swaps";
-import { HouseholdSchema, Pm24Schema } from "@/lib/schemas/domain";
+import { ExplainRequestSchema } from "@/lib/schemas/explain";
+import { guardRequest } from "@/lib/server/guard";
+import { API_ERROR, jsonError, jsonOk } from "@/lib/server/http";
+import { explainRateLimiter } from "@/lib/server/limiters";
 
 export const dynamic = "force-dynamic";
 
-export const explainRateLimiter = createRateLimiter({
-  limit: 10,
-  windowMs: 60_000,
-});
-
-const ExplainRequestSchema = z.strictObject({
-  place: z.string().trim().min(2).max(80),
-  household: HouseholdSchema,
-  pm24: Pm24Schema,
-  startHour: z.number().int().min(0).max(23).optional(),
-});
-
-const EXPLAIN_HEADERS = {
-  "Cache-Control": "no-store",
-  "X-Content-Type-Options": "nosniff",
-} as const;
-
+/** Handles `POST /api/explain` with server-computed swap savings and safe AI fallback. */
 export async function POST(request: Request): Promise<NextResponse> {
   const guard = guardRequest(request, {
     limiter: explainRateLimiter,
@@ -37,23 +21,17 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "INVALID_JSON" },
-      { status: 400, headers: EXPLAIN_HEADERS }
-    );
+    return jsonError(API_ERROR.INVALID_JSON, 400);
   }
 
   const parsed = ExplainRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "INVALID_INPUT" },
-      { status: 400, headers: EXPLAIN_HEADERS }
-    );
+    return jsonError(API_ERROR.INVALID_INPUT, 400);
   }
 
   const { place, household, pm24, startHour = 0 } = parsed.data;
   const { swaps } = computeSwaps(pm24, household, startHour);
   const result = await explain({ swaps, household, place, pm24, startHour });
 
-  return NextResponse.json(result, { status: 200, headers: EXPLAIN_HEADERS });
+  return jsonOk(result);
 }

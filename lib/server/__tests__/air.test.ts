@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, airRateLimiter } from "@/app/api/air/route";
+import { GET } from "@/app/api/air/route";
+import { airRateLimiter } from "@/lib/server/limiters";
 import { fetchGroundStation } from "@/lib/server/openaq";
 import { DataGapError, pickWindow24 } from "@/lib/server/window24";
 

@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
+import { API_ERROR, jsonError } from "@/lib/server/http";
 import { getClientIp, type RateLimiter } from "@/lib/server/rateLimit";
 
 export interface GuardOptions {
@@ -10,24 +11,6 @@ export interface GuardOptions {
 export type GuardOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly response: NextResponse };
-
-function apiError(
-  error: string,
-  status: number,
-  extraHeaders?: Record<string, string>
-): NextResponse {
-  return NextResponse.json(
-    { error },
-    {
-      status,
-      headers: {
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "no-store",
-        ...extraHeaders,
-      },
-    }
-  );
-}
 
 function isAllowedOrigin(request: Request): boolean {
   const originHeader = request.headers.get("origin");
@@ -70,11 +53,11 @@ function isAllowedOrigin(request: Request): boolean {
 
 function validateJsonSameOrigin(request: Request): NextResponse | null {
   if (!isAllowedOrigin(request)) {
-    return apiError("FORBIDDEN_ORIGIN", 403);
+    return jsonError(API_ERROR.FORBIDDEN_ORIGIN, 403);
   }
   const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
   if (!contentType.includes("application/json")) {
-    return apiError("UNSUPPORTED_MEDIA_TYPE", 415);
+    return jsonError(API_ERROR.UNSUPPORTED_MEDIA_TYPE, 415);
   }
   return null;
 }
@@ -90,7 +73,10 @@ export function guardRequest(
 ): GuardOutcome {
   const ua = request.headers.get("user-agent");
   if (!ua || ua.trim().length === 0 || ua.length > 512) {
-    return { ok: false, response: apiError("INVALID_USER_AGENT", 400) };
+    return {
+      ok: false,
+      response: jsonError(API_ERROR.INVALID_USER_AGENT, 400),
+    };
   }
 
   if (options.requireSameOrigin) {
@@ -102,7 +88,10 @@ export function guardRequest(
   if (contentLength !== null) {
     const bytes = Number.parseInt(contentLength, 10);
     if (!Number.isFinite(bytes) || bytes < 0 || bytes > options.maxBodyBytes) {
-      return { ok: false, response: apiError("PAYLOAD_TOO_LARGE", 413) };
+      return {
+        ok: false,
+        response: jsonError(API_ERROR.PAYLOAD_TOO_LARGE, 413),
+      };
     }
   }
 
@@ -111,7 +100,7 @@ export function guardRequest(
   if (!rate.allowed) {
     return {
       ok: false,
-      response: apiError("RATE_LIMITED", 429, {
+      response: jsonError(API_ERROR.RATE_LIMITED, 429, {
         "Retry-After": String(rate.retryAfterSeconds),
       }),
     };

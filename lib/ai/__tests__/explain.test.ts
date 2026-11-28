@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { explainRateLimiter, POST } from "@/app/api/explain/route";
+import { POST } from "@/app/api/explain/route";
+import { explainRateLimiter } from "@/lib/server/limiters";
 import { explain } from "@/lib/ai/explain";
 import { callGemini } from "@/lib/ai/gemini";
 import {
