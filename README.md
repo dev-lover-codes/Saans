@@ -35,8 +35,11 @@ flowchart LR
 - `app/` — Next.js App Router entry (`page.tsx`, `layout.tsx`), metadata routes, and API routes (`app/api/air/route.ts`, `app/api/explain/route.ts`)
 - `app/styles/` — Modular stylesheets (`tokens.css`, `nav.css`, `hero-*.css`, `today-*.css`, `accordion.css`, `story.css`, `sections.css`, `footer-motion.css`), imported in cascade order by `app/globals.css`
 - `components/` — Domain-organized React components (`layout/`, `hero/`, `today/`, `story/`, `sections/`) and top-level `SaansApp.tsx`
-- `hooks/` — Client hooks (`useClock.ts`, `useAirData.ts`, `airReducer.ts`, `useExplain.ts`, `useReveal.ts`, `useSaansState.ts`)
-- `lib/model/` — Pure dose math, swap calculator, window finder, constants, limits, and sky mapping
+- `hooks/` — Single-responsibility React hooks (`useClock.ts`, `useAirData.ts`, `useExplain.ts`, `useReveal.ts`, `useSaansState.ts`, `usePrefersReducedMotion.ts`, `useScrollProgress.ts`, `useDisclosure.ts`, `useCountUp.ts`, `useMotes.ts`, `useFogRenderer.ts`, `useChartEntrance.ts`, `useInitialCitySearch.ts`, `useRootCssVariable.ts`)
+- `lib/model/` — Pure dose math, swap calculator, chart scaling, window finder, constants, limits, and sky mapping
+- `lib/state/` — Pure client reducer (`airReducer.ts`)
+- `lib/shared/` — Runtime-agnostic typed errors (`errors.ts`) and timeout `fetch` helpers (`fetchWithTimeout.ts`)
+- `lib/ui/` — WebGL2 fog shader helpers (`fogShader.ts`), falling motes math (`motes.ts`), typed CSS custom property helper (`cssVars.ts`), and root CSS variable helper (`rootCss.ts`)
 - `lib/ai/` — Server-only number-safe Gemini prompt builder, placeholder validator, and fallback template
 - `lib/server/` — Server-only env validation (`env.ts`), request guards (`guard.ts`, `body.ts`), HTTP helpers (`http.ts`), limiters (`limiters.ts`, `rateLimit.ts`), and upstream clients (`openmeteo.ts`, `openaq.ts`, `airService.ts`, `window24.ts`)
 - `lib/client/` — Browser API clients with Zod validation & timeouts (`airClient.ts`, `explainClient.ts`) and localStorage prefs (`storage.ts`)
@@ -62,9 +65,11 @@ Open-Meteo requires no API key.
 ```bash
 npm install
 npm run dev            # http://localhost:3000 (works offline with AI_MODE=mock)
-npm run check          # format:check + lint + typecheck + test:coverage + build
+npm run check          # format:check + quality + typecheck + test:coverage + build
+npm run quality        # eslint --max-warnings 0 + jscpd duplication gate (< 1%)
+npm run dup            # jscpd copy-paste detector across production modules
 npm run format:check   # Prettier check across the repo
-npm run lint           # ESLint (type-checked + jsx-a11y + complexity/size caps)
+npm run lint           # ESLint (type-checked + jsx-a11y + SonarJS + complexity/size caps)
 npm run typecheck      # tsc --noEmit (strict + noUncheckedIndexedAccess)
 npm run test:coverage  # Vitest + v8 coverage (90% threshold on lines/branches/funcs/stmts)
 npm run test:e2e       # Playwright E2E + axe-core + security header checks (build first)
@@ -80,7 +85,7 @@ Deploy on Vercel (free Hobby tier, non-commercial):
 
 CI (`.github/workflows/ci.yml`) runs every check on push and pull request:
 
-- Formatting (`npm run format:check`) and strict type-checked linting (`npm run lint`)
+- Formatting (`npm run format:check`) and strict quality gates (`npm run quality`: ESLint with `--max-warnings 0`, SonarJS rules, complexity/length/statement caps, and `jscpd` `< 1%` duplication)
 - TypeScript compiler check (`npm run typecheck`)
 - Unit/component coverage suite (`npm run test:coverage`) enforcing 90% minimum across statements, branches, functions, and lines
 - Production Next.js build (`npm run build`) and full dependency vulnerability audit (`npm audit --audit-level=moderate`)
@@ -105,7 +110,7 @@ CI (`.github/workflows/ci.yml`) runs every check on push and pull request:
 
 ## Testing
 
-- **Vitest + React Testing Library:** 26 test files (85 tests) covering `lib/**`, `hooks/**`, `components/**`, and `app/api/**` — **98.02%** statements, **99.21%** lines, **96.33%** functions, **90.66%** branches (`lib/model` **98.38%** statements, **98.24%** lines).
+- **Vitest + React Testing Library:** 34 test files (106 tests) covering `lib/**`, `hooks/**`, `components/**`, and `app/api/**` — **98.60%** statements, **99.23%** lines, **98.89%** functions, **91.17%** branches (`lib/model` **98.50%** statements, **98.41%** lines).
 - **Playwright + `@axe-core/playwright`:** 9 end-to-end checks verifying live city search (mocked), sky toggle, Window Oracle chart updates, sticky scroll animation, keyboard-only navigation, `prefers-reduced-motion`, mobile viewport (`390×844`), HTTP/CSP security headers (`e2e/security-headers.spec.ts`), zero CSP console errors, and zero serious/critical WCAG 2.2 AA violations.
 
 ## Limits and honesty

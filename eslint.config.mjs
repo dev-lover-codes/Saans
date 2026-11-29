@@ -25,13 +25,13 @@ const TEST_FILES = [
   "vitest.setup.ts",
 ];
 
-const sonarWarnRules = Object.fromEntries(
+const sonarErrorRules = Object.fromEntries(
   Object.entries(sonarjs.configs.recommended.rules ?? {})
     .filter(([, sev]) => {
       const level = Array.isArray(sev) ? sev[0] : sev;
       return level !== "off" && level !== 0;
     })
-    .map(([rule]) => [rule, "warn"])
+    .map(([rule]) => [rule, "error"])
 );
 
 const eslintConfig = defineConfig([
@@ -70,15 +70,15 @@ const eslintConfig = defineConfig([
     ignores: TEST_FILES,
     plugins: { sonarjs },
     rules: {
-      ...sonarWarnRules,
-      "sonarjs/cognitive-complexity": ["warn", 10],
+      ...sonarErrorRules,
+      "sonarjs/cognitive-complexity": ["error", 10],
       "max-lines-per-function": [
-        "warn",
+        "error",
         { max: 50, skipBlankLines: true, skipComments: true },
       ],
-      "max-statements": ["warn", 15],
-      "max-depth": ["warn", 3],
-      "react/no-multi-comp": ["warn", { ignoreStateless: false }],
+      "max-statements": ["error", 15],
+      "max-depth": ["error", 3],
+      "react/no-multi-comp": ["error", { ignoreStateless: false }],
     },
   },
   {
