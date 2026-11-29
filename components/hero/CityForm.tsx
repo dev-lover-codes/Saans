@@ -4,7 +4,8 @@ import { HOUSEHOLDS } from "@/lib/model/household";
 import { CITY_NAME_MAX } from "@/lib/model/limits";
 import { HouseholdSchema, type HouseholdType } from "@/lib/schemas/domain";
 
-interface CityFormProps {
+/** Controlled props for {@link CityForm}. */
+export interface CityFormProps {
   readonly cityInput: string;
   readonly onCityChange: (val: string) => void;
   readonly household: HouseholdType;

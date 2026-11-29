@@ -20,7 +20,7 @@ describe("useSaansState", () => {
     document.body.appendChild(div);
 
     const { result } = renderHook(() => useSaansState());
-    expect(result.current.swaps).toHaveLength(4);
+    expect(result.current.story.swaps).toHaveLength(4);
     expect(div.classList.contains("reveal--visible")).toBe(true);
     div.remove();
   });

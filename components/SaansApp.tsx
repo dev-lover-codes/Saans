@@ -11,7 +11,6 @@ import { HowAccordion } from "@/components/story/HowAccordion";
 import { SwapStory } from "@/components/story/SwapStory";
 import { TodaySection } from "@/components/today/TodaySection";
 import { useSaansState } from "@/hooks/useSaansState";
-import { getHouseholdProfile } from "@/lib/model/household";
 
 const FogCanvas = dynamic(
   () => import("@/components/hero/FogCanvas").then((m) => m.FogCanvas),
@@ -33,25 +32,7 @@ interface SaansAppProps {
  * air forecast state, AI explanation panel, sticky scroll story, and sections.
  */
 export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
-  const {
-    targetSmogLevel,
-    setTargetSmogLevel,
-    reducedMotion,
-    subscribe,
-    cityInput,
-    setCityInput,
-    household,
-    setHousehold,
-    air,
-    searchCity,
-    explainState,
-    requestExplanation,
-    windowLength,
-    setWindowLength,
-    swaps,
-  } = useSaansState();
-
-  const profile = getHouseholdProfile(household);
+  const { hero, today, story, playbook, motion } = useSaansState();
 
   return (
     <>
@@ -63,60 +44,37 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
 
       <main id="main">
         <Hero
-          sky={{
-            smogLevel: targetSmogLevel,
-            onSmogLevelChange: setTargetSmogLevel,
-            reducedMotion,
-          }}
-          form={{
-            cityInput,
-            onCityChange: setCityInput,
-            household,
-            onHouseholdChange: setHousehold,
-            onSearch: (city) => {
-              void searchCity(city);
-            },
-            loading: air.loading,
-          }}
-          status={{ message: air.statusMessage, warn: air.statusWarn }}
-          fogSlot={<FogCanvas subscribe={subscribe} />}
+          sky={hero.sky}
+          form={hero.form}
+          status={hero.status}
+          fogSlot={<FogCanvas subscribe={motion.subscribe} />}
         />
 
         <TodaySection
-          air={air}
-          profile={profile}
-          windowControl={{
-            lengthHours: windowLength,
-            onLengthHoursChange: setWindowLength,
-          }}
-          explain={{
-            state: explainState,
-            onExplain: () => {
-              void requestExplanation({
-                place: air.place,
-                household,
-                pm24: air.pm24,
-                startHour: air.startHour,
-              });
-            },
-          }}
+          air={today.air}
+          profile={today.profile}
+          windowControl={today.windowControl}
+          explain={today.explain}
         />
 
         <HowAccordion />
 
-        <SwapStory swaps={swaps} reducedMotion={reducedMotion} />
+        <SwapStory swaps={story.swaps} reducedMotion={story.reducedMotion} />
 
         <Playbook
-          swaps={swaps}
-          place={air.place}
-          householdLabel={profile.label}
+          swaps={playbook.swaps}
+          place={playbook.place}
+          householdLabel={playbook.householdLabel}
         />
 
         {benefitsSlot}
 
-        <Colony reducedMotion={reducedMotion} />
+        <Colony reducedMotion={motion.reducedMotion} />
 
-        <FinalCta subscribe={subscribe} reducedMotion={reducedMotion} />
+        <FinalCta
+          subscribe={motion.subscribe}
+          reducedMotion={motion.reducedMotion}
+        />
       </main>
 
       {footerSlot}

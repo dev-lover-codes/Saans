@@ -1,37 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { useDisclosure } from "@/hooks/useDisclosure";
 
 /** Floating glass navigation bar with a shared morphing Explore dropdown. */
 export function Nav() {
-  const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && open) {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    const onPointerDown = (event: MouseEvent) => {
-      if (
-        open &&
-        navRef.current &&
-        event.target instanceof Node &&
-        !navRef.current.contains(event.target)
-      ) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("click", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("click", onPointerDown);
-    };
-  }, [open]);
+  const { open, toggle, close } = useDisclosure(navRef, buttonRef);
 
   return (
     <header className="nav" role="banner">
@@ -55,7 +31,7 @@ export function Nav() {
           id="nav-menu-button"
           aria-expanded={open}
           aria-controls="nav-menu"
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={toggle}
         >
           Explore
         </button>
@@ -74,19 +50,19 @@ export function Nav() {
           role="region"
           aria-label="Explore Saans"
         >
-          <a href="#today" onClick={() => setOpen(false)}>
+          <a href="#today" onClick={close}>
             <b>Today&apos;s air</b>
             <span>Hour-by-hour PM2.5 and your best window</span>
           </a>
-          <a href="#how" onClick={() => setOpen(false)}>
+          <a href="#how" onClick={close}>
             <b>The Breath Budget</b>
             <span>How the numbers are worked out</span>
           </a>
-          <a href="#story" onClick={() => setOpen(false)}>
+          <a href="#story" onClick={close}>
             <b>Small swaps</b>
             <span>What each choice saves you</span>
           </a>
-          <a href="#playbook" onClick={() => setOpen(false)}>
+          <a href="#playbook" onClick={close}>
             <b>Home &amp; street playbook</b>
             <span>Free indoor hacks and clean-air routines</span>
           </a>

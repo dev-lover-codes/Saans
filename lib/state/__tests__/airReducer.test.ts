@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airReducer, INITIAL_AIR_STATE } from "@/hooks/airReducer";
+import { airReducer, INITIAL_AIR_STATE } from "@/lib/state/airReducer";
 import { SAMPLE_AIR_PAYLOAD } from "@/test/fixtures";
 
 describe("airReducer", () => {

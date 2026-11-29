@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { CityLayer } from "@/components/hero/CityLayer";
 import { useRootCssVariable } from "@/hooks/useRootCssVariable";
+import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { formatRange } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
 import { cssVars } from "@/lib/ui/cssVars";
@@ -23,42 +24,13 @@ interface SwapStoryProps {
  */
 export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [progress, setProgress] = useState(0);
-  const effectiveProgress = reducedMotion ? 1 : progress;
+  const effectiveProgress = useScrollProgress(trackRef, reducedMotion);
   const clearLevel = Math.min(1, Math.max(0, (effectiveProgress - 0.1) / 0.7));
 
   useRootCssVariable(
     "--story-clear-level",
     (reducedMotion ? 1 : clearLevel).toFixed(CLEAR_LEVEL_DECIMALS)
   );
-
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    let rafId = 0;
-    const update = () => {
-      const track = trackRef.current;
-      if (!track) return;
-      const rect = track.getBoundingClientRect();
-      const total = track.offsetHeight - window.innerHeight;
-      const progressRatio = Math.min(1, Math.max(0, -rect.top / (total || 1)));
-      setProgress(progressRatio);
-    };
-
-    const onScroll = () => {
-      window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [reducedMotion]);
 
   const topSaved = swaps.reduce(
     (best, swap) => Math.max(best, swap.savedMicrograms),

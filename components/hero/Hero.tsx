@@ -1,11 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CityForm } from "@/components/hero/CityForm";
+import { CityForm, type CityFormProps } from "@/components/hero/CityForm";
 import { CityLayer } from "@/components/hero/CityLayer";
 import { HeroHeading } from "@/components/hero/HeroHeading";
 import { SkyToggle } from "@/components/hero/SkyToggle";
-import type { HouseholdType } from "@/lib/schemas/domain";
 
 const CLEAR_SKY_THRESHOLD = 0.5;
 
@@ -17,14 +16,7 @@ export interface HeroSkyProps {
 }
 
 /** Grouped city search form props for {@link Hero}. */
-export interface HeroFormProps {
-  readonly cityInput: string;
-  readonly onCityChange: (val: string) => void;
-  readonly household: HouseholdType;
-  readonly onHouseholdChange: (val: HouseholdType) => void;
-  readonly onSearch: (city: string) => void;
-  readonly loading: boolean;
-}
+export type HeroFormProps = CityFormProps;
 
 /** Grouped polite status banner props for {@link Hero}. */
 export interface HeroStatusProps {
