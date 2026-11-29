@@ -4,6 +4,7 @@ import {
   ExplainResponseSchema,
   type ExplainResponse,
 } from "@/lib/schemas/explain";
+import { fetchWithTimeout } from "@/lib/shared/fetchWithTimeout";
 
 const EXPLAIN_CLIENT_TIMEOUT_MS = 10_000;
 
@@ -24,21 +25,21 @@ export type ClientExplainOutcome =
 export async function fetchExplanation(
   params: ExplainRequestParams
 ): Promise<ClientExplainOutcome> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), EXPLAIN_CLIENT_TIMEOUT_MS);
-
   try {
-    const res = await fetch("/api/explain", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        place: params.place,
-        household: params.household,
-        pm24: [...params.pm24],
-        startHour: params.startHour,
-      }),
-    });
+    const res = await fetchWithTimeout(
+      "/api/explain",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          place: params.place,
+          household: params.household,
+          pm24: [...params.pm24],
+          startHour: params.startHour,
+        }),
+      },
+      EXPLAIN_CLIENT_TIMEOUT_MS
+    );
 
     if (!res.ok) {
       return {
@@ -53,19 +54,10 @@ export async function fetchExplanation(
     const raw: unknown = await res.json();
     const parsed = ExplainResponseSchema.safeParse(raw);
     if (!parsed.success) {
-      return {
-        ok: false,
-        message: MESSAGES.explainUnexpected,
-      };
+      return { ok: false, message: MESSAGES.explainUnexpected };
     }
-
     return { ok: true, data: parsed.data };
   } catch {
-    return {
-      ok: false,
-      message: MESSAGES.explainUnreachable,
-    };
-  } finally {
-    clearTimeout(timer);
+    return { ok: false, message: MESSAGES.explainUnreachable };
   }
 }

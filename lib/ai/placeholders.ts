@@ -19,10 +19,10 @@ export type PlaceholderToken = (typeof REQUIRED_PLACEHOLDERS)[number];
 export type PlaceholderValues = Record<PlaceholderToken, string>;
 
 /**
- * Strips any HTML-like tags from untrusted AI output.
+ * Strips any HTML-like tags and angle brackets from untrusted AI output.
  */
 export function stripHtml(text: string): string {
-  return text.replace(/<[^>]*>/g, "");
+  return text.replace(/<[^<>]{1,200}>/g, "").replace(/[<>]/g, "");
 }
 
 /**

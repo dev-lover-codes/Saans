@@ -1,6 +1,7 @@
 import { MESSAGES } from "@/lib/content/messages";
 import { AirResponseSchema, type AirResponse } from "@/lib/schemas/air";
 import { ApiErrorSchema } from "@/lib/schemas/apiError";
+import { fetchWithTimeout } from "@/lib/shared/fetchWithTimeout";
 
 const AIR_CLIENT_TIMEOUT_MS = 10_000;
 
@@ -24,14 +25,13 @@ function errorMessageForStatus(status: number, code?: string): string {
 
 /** Fetches and validates `/api/air` for the requested city with a 10s timeout. */
 export async function fetchCityAir(city: string): Promise<ClientAirOutcome> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AIR_CLIENT_TIMEOUT_MS);
-
+  const params = new URLSearchParams({ city });
   try {
-    const res = await fetch(`/api/air?city=${encodeURIComponent(city)}`, {
-      method: "GET",
-      signal: controller.signal,
-    });
+    const res = await fetchWithTimeout(
+      `/api/air?${params.toString()}`,
+      { method: "GET" },
+      AIR_CLIENT_TIMEOUT_MS
+    );
     if (!res.ok) {
       const rawErr: unknown = await res.json().catch(() => null);
       const parsedErr = ApiErrorSchema.safeParse(rawErr);
@@ -47,19 +47,10 @@ export async function fetchCityAir(city: string): Promise<ClientAirOutcome> {
     const rawBody: unknown = await res.json();
     const parsed = AirResponseSchema.safeParse(rawBody);
     if (!parsed.success) {
-      return {
-        ok: false,
-        message: MESSAGES.unexpectedAirData,
-      };
+      return { ok: false, message: MESSAGES.unexpectedAirData };
     }
-
     return { ok: true, data: parsed.data };
   } catch {
-    return {
-      ok: false,
-      message: MESSAGES.offlineFallback,
-    };
-  } finally {
-    clearTimeout(timer);
+    return { ok: false, message: MESSAGES.offlineFallback };
   }
 }

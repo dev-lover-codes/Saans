@@ -1,43 +1,63 @@
 import "server-only";
+import { API_ERROR } from "@/lib/schemas/apiError";
 import {
   OpenMeteoAirSchema,
   OpenMeteoGeocodingSchema,
   type GeocodeItem,
   type OpenMeteoAirResponse,
 } from "@/lib/schemas/openmeteo";
+import { AppError } from "@/lib/shared/errors";
+import { fetchWithTimeout } from "@/lib/shared/fetchWithTimeout";
 
 const FETCH_TIMEOUT_MS = 8000;
 
+/** Error codes thrown when an Open-Meteo upstream request fails. */
+export type UpstreamErrorCode =
+  "UPSTREAM_HTTP" | "UPSTREAM_TIMEOUT" | "UPSTREAM_FETCH" | "UPSTREAM_SCHEMA";
+
 /** Domain error thrown when geocoding returns no matching city. */
-export class CityNotFoundError extends Error {
-  readonly code = "CITY_NOT_FOUND";
+export class CityNotFoundError extends AppError<
+  typeof API_ERROR.CITY_NOT_FOUND
+> {
   constructor(message = "City not found.") {
-    super(message);
-    this.name = "CityNotFoundError";
+    super(API_ERROR.CITY_NOT_FOUND, message);
   }
 }
 
 /** Domain error thrown when an upstream forecast call fails, times out, or violates its schema. */
-export class UpstreamError extends Error {
-  readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "UpstreamError";
-    this.code = code;
-  }
+export class UpstreamError extends AppError<UpstreamErrorCode> {}
+
+/** Builds the Open-Meteo geocoding lookup URL for a city query. */
+export function buildGeocodeUrl(city: string): string {
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name", city);
+  url.searchParams.set("count", "1");
+  url.searchParams.set("language", "en");
+  url.searchParams.set("format", "json");
+  return url.toString();
+}
+
+/** Builds the Open-Meteo 48-hour PM2.5 forecast URL for coordinates. */
+export function buildAirQualityUrl(lat: number, lon: number): string {
+  const url = new URL("https://air-quality-api.open-meteo.com/v1/air-quality");
+  url.searchParams.set("latitude", String(lat));
+  url.searchParams.set("longitude", String(lon));
+  url.searchParams.set("hourly", "pm2_5");
+  url.searchParams.set("forecast_days", "2");
+  url.searchParams.set("timezone", "auto");
+  return url.toString();
 }
 
 async function fetchJsonWithTimeout(
   url: string,
   revalidateSeconds: number
 ): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      next: { revalidate: revalidateSeconds },
-    });
+    const res = await fetchWithTimeout(
+      url,
+      { next: { revalidate: revalidateSeconds } },
+      FETCH_TIMEOUT_MS
+    );
     if (!res.ok) {
       throw new UpstreamError(
         "UPSTREAM_HTTP",
@@ -51,8 +71,6 @@ async function fetchJsonWithTimeout(
       throw new UpstreamError("UPSTREAM_TIMEOUT", "Upstream request timed out");
     }
     throw new UpstreamError("UPSTREAM_FETCH", "Upstream request failed");
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -61,8 +79,7 @@ async function fetchJsonWithTimeout(
  * Cached for 24 hours (86400s).
  */
 export async function geocodeCity(city: string): Promise<GeocodeItem> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
-  const raw = await fetchJsonWithTimeout(url, 86400);
+  const raw = await fetchJsonWithTimeout(buildGeocodeUrl(city), 86400);
   const parsed = OpenMeteoGeocodingSchema.safeParse(raw);
   if (!parsed.success) {
     throw new UpstreamError("UPSTREAM_SCHEMA", "Invalid geocoding response");
@@ -82,12 +99,7 @@ export async function fetchPm25(
   lat: number,
   lon: number
 ): Promise<OpenMeteoAirResponse> {
-  const url =
-    `https://air-quality-api.open-meteo.com/v1/air-quality` +
-    `?latitude=${encodeURIComponent(String(lat))}` +
-    `&longitude=${encodeURIComponent(String(lon))}` +
-    `&hourly=pm2_5&forecast_days=2&timezone=auto`;
-  const raw = await fetchJsonWithTimeout(url, 900);
+  const raw = await fetchJsonWithTimeout(buildAirQualityUrl(lat, lon), 900);
   const parsed = OpenMeteoAirSchema.safeParse(raw);
   if (!parsed.success) {
     throw new UpstreamError("UPSTREAM_SCHEMA", "Invalid air-quality response");

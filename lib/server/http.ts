@@ -4,6 +4,7 @@ import { API_ERROR } from "@/lib/schemas/apiError";
 import { BodyLimitError, InvalidJsonError } from "@/lib/server/body";
 import { CityNotFoundError, UpstreamError } from "@/lib/server/openmeteo";
 import { DataGapError } from "@/lib/server/window24";
+import type { AppError } from "@/lib/shared/errors";
 
 export { API_ERROR };
 
@@ -19,6 +20,16 @@ export interface JsonOkOptions {
   readonly cacheControl?: string;
   readonly headers?: Record<string, string>;
 }
+
+const ERROR_STATUS_MAP: ReadonlyArray<
+  readonly [abstract new (...args: never[]) => AppError, number]
+> = [
+  [BodyLimitError, 413],
+  [InvalidJsonError, 400],
+  [CityNotFoundError, 404],
+  [DataGapError, 502],
+  [UpstreamError, 502],
+];
 
 /** Builds a JSON success response with hardened security and cache headers. */
 export function jsonOk(
@@ -57,17 +68,10 @@ export function jsonError(
 
 /** Maps typed server domain/upstream errors into safe HTTP JSON responses. */
 export function errorToResponse(err: unknown): NextResponse {
-  if (err instanceof BodyLimitError) {
-    return jsonError(err.code, 413);
-  }
-  if (err instanceof InvalidJsonError) {
-    return jsonError(err.code, 400);
-  }
-  if (err instanceof CityNotFoundError) {
-    return jsonError(err.code, 404);
-  }
-  if (err instanceof DataGapError || err instanceof UpstreamError) {
-    return jsonError(err.code, 502);
+  for (const [ErrorClass, status] of ERROR_STATUS_MAP) {
+    if (err instanceof ErrorClass) {
+      return jsonError(err.code, status);
+    }
   }
   return jsonError(API_ERROR.UPSTREAM_ERROR, 502);
 }

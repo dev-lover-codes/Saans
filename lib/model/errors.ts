@@ -1,13 +1,14 @@
-/** Typed error thrown when inputs to the Breath Budget engine are invalid. */
-export class ModelError extends Error {
-  readonly code: string;
+import { AppError } from "@/lib/shared/errors";
 
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "ModelError";
-    this.code = code;
-  }
-}
+/** Domain error codes emitted by Breath Budget PM2.5 validation and model helpers. */
+export type ModelErrorCode =
+  | "INVALID_PM24_LENGTH"
+  | "INVALID_PM24_VALUE"
+  | "INVALID_DOSE_ARG"
+  | "INVALID_WINDOW_LENGTH";
+
+/** Typed error thrown when inputs to the Breath Budget engine are invalid. */
+export class ModelError extends AppError<ModelErrorCode> {}
 
 /** Validates that a PM2.5 series has exactly 24 finite non-negative numbers. */
 export function assertValidPm24(pm24: readonly number[]): void {

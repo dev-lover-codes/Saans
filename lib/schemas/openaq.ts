@@ -7,7 +7,7 @@ export const OpenAqLocationsSchema = z.object({
       z.object({
         id: z.number().int().positive(),
         name: z.string().max(200).optional(),
-        distance: z.number().finite().min(0).optional(),
+        distance: z.number().min(0).optional(),
         sensors: z
           .array(
             z.object({
@@ -30,7 +30,7 @@ export const OpenAqLatestSchema = z.object({
     .array(
       z.object({
         sensorsId: z.number().int().positive(),
-        value: z.number().finite().min(0).max(2000),
+        value: z.number().min(0).max(2000),
       })
     )
     .max(50),

@@ -1,14 +1,12 @@
 import "server-only";
-/** Typed error thrown when hourly PM2.5 data has too many missing entries. */
-export class DataGapError extends Error {
-  readonly code: string;
+import { AppError } from "@/lib/shared/errors";
 
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "DataGapError";
-    this.code = code;
-  }
-}
+/** Error codes thrown when a 24-hour PM2.5 series is missing or incomplete. */
+export type DataGapErrorCode =
+  "TOO_MANY_GAPS" | "NO_VALID_DATA" | "SHORT_SERIES";
+
+/** Typed error thrown when hourly PM2.5 data has too many missing entries. */
+export class DataGapError extends AppError<DataGapErrorCode> {}
 
 /** Normalized 24-hour PM2.5 slice and local start hour returned by {@link pickWindow24}. */
 export interface Window24Result {
@@ -37,6 +35,32 @@ function extractHourFromIso(iso: string): number {
   return Number.isNaN(parsed.getTime()) ? 0 : parsed.getHours();
 }
 
+function nearestValue(
+  slice: readonly (number | null)[],
+  startIndex: number,
+  step: -1 | 1
+): number | null {
+  for (let i = startIndex + step; i >= 0 && i < slice.length; i += step) {
+    const candidate = slice[i];
+    if (candidate !== null && candidate !== undefined) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function interpolateGap(
+  slice: readonly (number | null)[],
+  idx: number
+): number {
+  const prev = nearestValue(slice, idx, -1);
+  const next = nearestValue(slice, idx, 1);
+  if (prev !== null && next !== null) return (prev + next) / 2;
+  if (prev !== null) return prev;
+  if (next !== null) return next;
+  throw new DataGapError("NO_VALID_DATA", "No valid PM2.5 readings found.");
+}
+
 function fillSmallGaps(slice: readonly (number | null)[]): number[] {
   const nullCount = slice.filter((val) => val === null).length;
   if (nullCount > 3) {
@@ -45,33 +69,22 @@ function fillSmallGaps(slice: readonly (number | null)[]): number[] {
       `Too many missing PM2.5 hours (${nullCount} > 3).`
     );
   }
+  return slice.map((val, idx) =>
+    val === null ? interpolateGap(slice, idx) : val
+  );
+}
 
-  return slice.map((val, idx) => {
-    if (val !== null) return val;
-
-    let prev: number | null = null;
-    for (let prevIdx = idx - 1; prevIdx >= 0; prevIdx--) {
-      const candidate = slice[prevIdx];
-      if (candidate !== null && candidate !== undefined) {
-        prev = candidate;
-        break;
-      }
-    }
-
-    let next: number | null = null;
-    for (let nextIdx = idx + 1; nextIdx < slice.length; nextIdx++) {
-      const candidate = slice[nextIdx];
-      if (candidate !== null && candidate !== undefined) {
-        next = candidate;
-        break;
-      }
-    }
-
-    if (prev !== null && next !== null) return (prev + next) / 2;
-    if (prev !== null) return prev;
-    if (next !== null) return next;
-    throw new DataGapError("NO_VALID_DATA", "No valid PM2.5 readings found.");
-  });
+function findStartIndex(
+  times: readonly string[],
+  len: number,
+  targetIso: string
+): number {
+  const maxStart = len - 24;
+  for (let idx = 0; idx <= maxStart; idx++) {
+    const timestamp = times[idx];
+    if (timestamp && timestamp >= targetIso) return idx;
+  }
+  return maxStart;
 }
 
 /**
@@ -92,26 +105,14 @@ export function pickWindow24(
     );
   }
 
-  const targetIso = toLocalHourIso(nowMs, utcOffsetSeconds);
-  let startIdx = 0;
-  let found = false;
-  for (let i = 0; i <= len - 24; i++) {
-    const t = times[i];
-    if (t && t >= targetIso) {
-      startIdx = i;
-      found = true;
-      break;
-    }
-  }
-  if (!found) {
-    startIdx = len - 24;
-  }
-
-  const slice = values.slice(startIdx, startIdx + 24);
-  const pm24 = fillSmallGaps(slice);
-  const startIso = times[startIdx] ?? "";
+  const startIdx = findStartIndex(
+    times,
+    len,
+    toLocalHourIso(nowMs, utcOffsetSeconds)
+  );
+  const pm24 = fillSmallGaps(values.slice(startIdx, startIdx + 24));
   return {
-    startHour: extractHourFromIso(startIso),
+    startHour: extractHourFromIso(times[startIdx] ?? ""),
     pm24,
   };
 }

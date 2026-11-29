@@ -1,9 +1,7 @@
 import { z } from "zod";
 
 /** Strictly validated 24-hour PM2.5 array (µg/m³, 0–1000). */
-export const Pm24Schema = z
-  .array(z.number().finite().min(0).max(1000))
-  .length(24);
+export const Pm24Schema = z.array(z.number().min(0).max(1000)).length(24);
 
 /** Tuple-validated 24-hour PM2.5 concentration array (µg/m³). */
 export type Pm24 = z.infer<typeof Pm24Schema>;
@@ -36,7 +34,7 @@ export const SwapResultSchema = z.strictObject({
   title: z.string().min(1).max(80),
   description: z.string().min(1).max(200),
   why: z.string().min(1).max(200).optional(),
-  savedMicrograms: z.number().finite().min(0),
+  savedMicrograms: z.number().min(0),
   low: z.number().int().min(0),
   high: z.number().int().min(0),
 });

@@ -1,13 +1,7 @@
 import "server-only";
 import { isIP } from "node:net";
 
-/**
- * In-memory sliding-window rate limiter keyed by IP.
- *
- * Bounded at `maxKeys` (default 5000) with lazy 60s expiration purges inside
- * `check()` so memory cannot grow unbounded. State resets on serverless cold
- * starts (acceptable for Hobby tier).
- */
+/** Options configuring {@link SlidingWindowRateLimiter}. */
 export interface RateLimitOptions {
   readonly limit: number;
   readonly windowMs: number;
@@ -32,89 +26,87 @@ export interface RateLimiter {
 const DEFAULT_MAX_KEYS = 5000;
 const PURGE_INTERVAL_MS = 60_000;
 
-/** Creates a bounded in-memory sliding-window rate limiter. */
-export function createRateLimiter(options: RateLimitOptions): RateLimiter {
-  const {
-    limit,
-    windowMs,
-    maxKeys = DEFAULT_MAX_KEYS,
-    now = () => Date.now(),
-  } = options;
-  const buckets = new Map<string, number[]>();
-  let lastPurge = now();
+/** Bounded in-memory sliding-window per-IP rate limiter. */
+export class SlidingWindowRateLimiter implements RateLimiter {
+  private readonly limit: number;
+  private readonly windowMs: number;
+  private readonly maxKeys: number;
+  private readonly now: () => number;
+  private readonly buckets = new Map<string, number[]>();
+  private lastPurge: number;
 
-  function purgeExpired(current: number): void {
-    const cutoff = current - windowMs;
-    for (const [ipKey, timestamps] of buckets) {
-      const fresh = timestamps.filter((ts) => ts > cutoff);
-      if (fresh.length === 0) {
-        buckets.delete(ipKey);
-      } else {
-        buckets.set(ipKey, fresh);
-      }
-    }
-    lastPurge = current;
+  constructor(options: RateLimitOptions) {
+    this.limit = options.limit;
+    this.windowMs = options.windowMs;
+    this.maxKeys = options.maxKeys ?? DEFAULT_MAX_KEYS;
+    this.now = options.now ?? (() => Date.now());
+    this.lastPurge = this.now();
   }
 
-  return {
-    check(key: string): RateLimitResult {
-      const current = now();
-      if (current - lastPurge >= PURGE_INTERVAL_MS) {
-        purgeExpired(current);
-      }
+  private purgeExpired(current: number): void {
+    const cutoff = current - this.windowMs;
+    for (const [ipKey, timestamps] of this.buckets) {
+      const fresh = timestamps.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) this.buckets.delete(ipKey);
+      else this.buckets.set(ipKey, fresh);
+    }
+    this.lastPurge = current;
+  }
 
-      const cutoff = current - windowMs;
-      const existing = buckets.get(key) ?? [];
-      const active = existing.filter((ts) => ts > cutoff);
+  private evictOldestIfFull(key: string): void {
+    if (this.buckets.has(key) || this.buckets.size < this.maxKeys) return;
+    const oldestKey = this.buckets.keys().next().value;
+    if (oldestKey !== undefined) this.buckets.delete(oldestKey);
+  }
 
-      if (active.length >= limit) {
-        const oldest = active[0] ?? current;
-        const retryAfterMs = Math.max(1000, oldest + windowMs - current);
-        buckets.set(key, active);
-        return {
-          allowed: false,
-          remaining: 0,
-          retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
-        };
-      }
+  check(key: string): RateLimitResult {
+    const current = this.now();
+    if (current - this.lastPurge >= PURGE_INTERVAL_MS) {
+      this.purgeExpired(current);
+    }
 
-      if (!buckets.has(key) && buckets.size >= maxKeys) {
-        const oldestKey = buckets.keys().next().value;
-        if (oldestKey !== undefined) {
-          buckets.delete(oldestKey);
-        }
-      }
+    const active = (this.buckets.get(key) ?? []).filter(
+      (ts) => ts > current - this.windowMs
+    );
 
-      active.push(current);
-      // Re-insert so insertion order tracks most recently active key
-      buckets.delete(key);
-      buckets.set(key, active);
-
+    if (active.length >= this.limit) {
+      const oldest = active[0] ?? current;
+      const retryMs = Math.max(1000, oldest + this.windowMs - current);
+      this.buckets.set(key, active);
       return {
-        allowed: true,
-        remaining: Math.max(0, limit - active.length),
-        retryAfterSeconds: 0,
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.ceil(retryMs / 1000),
       };
-    },
+    }
 
-    size(): number {
-      return buckets.size;
-    },
+    this.evictOldestIfFull(key);
+    active.push(current);
+    this.buckets.delete(key);
+    this.buckets.set(key, active);
+    return {
+      allowed: true,
+      remaining: Math.max(0, this.limit - active.length),
+      retryAfterSeconds: 0,
+    };
+  }
 
-    reset(): void {
-      buckets.clear();
-      lastPurge = now();
-    },
-  };
+  size(): number {
+    return this.buckets.size;
+  }
+
+  reset(): void {
+    this.buckets.clear();
+    this.lastPurge = this.now();
+  }
 }
 
-/**
- * Extracts a client IP without trusting spoofable client-supplied `x-forwarded-for`.
- *
- * Prefers `x-vercel-forwarded-for` (set by Vercel edge and stripped from client
- * requests), then falls back to `x-real-ip`. Any value that fails `node:net`
- * `isIP()` validation collapses to `"unknown"`.
- */
+/** Creates a bounded in-memory sliding-window rate limiter. */
+export function createRateLimiter(options: RateLimitOptions): RateLimiter {
+  return new SlidingWindowRateLimiter(options);
+}
+
+/** Extracts a validated client IP without trusting spoofable `x-forwarded-for`. */
 export function getClientIp(request: Request): string {
   const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
   const candidate =

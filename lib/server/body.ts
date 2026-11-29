@@ -1,24 +1,34 @@
 import "server-only";
 import { API_ERROR } from "@/lib/schemas/apiError";
+import { AppError } from "@/lib/shared/errors";
 
 /** Thrown when a streamed request body exceeds the configured byte limit. */
-export class BodyLimitError extends Error {
-  readonly code = API_ERROR.PAYLOAD_TOO_LARGE;
-
+export class BodyLimitError extends AppError<
+  typeof API_ERROR.PAYLOAD_TOO_LARGE
+> {
   constructor(maxBytes: number) {
-    super(`Request body exceeded ${maxBytes} bytes.`);
-    this.name = "BodyLimitError";
+    super(
+      API_ERROR.PAYLOAD_TOO_LARGE,
+      `Request body exceeded ${maxBytes} bytes.`
+    );
   }
 }
 
 /** Thrown when a request body cannot be decoded or parsed as JSON. */
-export class InvalidJsonError extends Error {
-  readonly code = API_ERROR.INVALID_JSON;
-
+export class InvalidJsonError extends AppError<typeof API_ERROR.INVALID_JSON> {
   constructor() {
-    super("Request body is not valid JSON.");
-    this.name = "InvalidJsonError";
+    super(API_ERROR.INVALID_JSON, "Request body is not valid JSON.");
   }
+}
+
+function combineChunks(chunks: readonly Uint8Array[], total: number): string {
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(combined);
 }
 
 async function readStreamText(
@@ -44,13 +54,7 @@ async function readStreamText(
     reader.releaseLock();
   }
 
-  const combined = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(combined);
+  return combineChunks(chunks, total);
 }
 
 /**
