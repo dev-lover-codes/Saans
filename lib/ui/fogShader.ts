@@ -80,48 +80,62 @@ function compileShader(
   return shader;
 }
 
-/** Initializes the WebGL2 fog program on a canvas, returning null on failure. */
-export function initFogProgram(canvas: HTMLCanvasElement): FogProgram | null {
-  let gl: WebGL2RenderingContext | null = null;
+function getWebGl2Context(
+  canvas: HTMLCanvasElement
+): WebGL2RenderingContext | null {
   try {
-    gl = canvas.getContext("webgl2", {
+    return canvas.getContext("webgl2", {
       premultipliedAlpha: true,
       antialias: false,
       alpha: true,
     });
   } catch {
-    gl = null;
+    return null;
   }
+}
+
+function linkFogProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
+  const prog = gl.createProgram();
+  if (!prog) return null;
+  const vs = compileShader(gl, gl.VERTEX_SHADER, FOG_VERTEX_SHADER);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FOG_FRAGMENT_SHADER);
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    throw new Error("Program link failed");
+  }
+  return prog;
+}
+
+function bindFullScreenQuad(
+  gl: WebGL2RenderingContext,
+  prog: WebGLProgram
+): void {
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW
+  );
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+
+/** Initializes the WebGL2 fog program on a canvas, returning null on failure. */
+export function initFogProgram(canvas: HTMLCanvasElement): FogProgram | null {
+  const gl = getWebGl2Context(canvas);
   if (!gl) return null;
 
   try {
-    const prog = gl.createProgram();
+    const prog = linkFogProgram(gl);
     if (!prog) return null;
-    const vs = compileShader(gl, gl.VERTEX_SHADER, FOG_VERTEX_SHADER);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FOG_FRAGMENT_SHADER);
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      throw new Error("Program link failed");
-    }
     gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-      gl.STATIC_DRAW
-    );
-
-    const loc = gl.getAttribLocation(prog, "p");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
+    bindFullScreenQuad(gl, prog);
     return {
       gl,
       uK: gl.getUniformLocation(prog, "K"),

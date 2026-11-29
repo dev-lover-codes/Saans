@@ -2,21 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ClockSubscriber } from "@/hooks/useClock";
-
-const MOTE_COUNT = 50;
-const MOTE_RADIUS_SPAN = 2;
-const MOTE_RADIUS_MIN = 0.6;
-const MOTE_SPEED_SPAN = 0.4;
-const MOTE_SPEED_MIN = 0.15;
-const MOTE_RESET_Y = -4;
-const FULL_CIRCLE_RAD = 6.283;
-
-interface Mote {
-  x: number;
-  y: number;
-  r: number;
-  v: number;
-}
+import { createMotes, drawMotes, stepMotes, type Mote } from "@/lib/ui/motes";
 
 interface FinalCtaProps {
   readonly subscribe: (cb: ClockSubscriber) => () => void;
@@ -38,16 +24,7 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
     const sizeCanvas = () => {
       canvas.width = canvas.clientWidth;
       canvas.height = canvas.clientHeight;
-      motes = [];
-      if (reducedMotion) return;
-      for (let i = 0; i < MOTE_COUNT; i++) {
-        motes.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          r: Math.random() * MOTE_RADIUS_SPAN + MOTE_RADIUS_MIN,
-          v: Math.random() * MOTE_SPEED_SPAN + MOTE_SPEED_MIN,
-        });
-      }
+      motes = reducedMotion ? [] : createMotes(canvas.width, canvas.height);
     };
 
     sizeCanvas();
@@ -66,18 +43,8 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
 
     const unsubscribe = subscribe(() => {
       if (!visibleRef.current || reducedMotion) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "rgba(255,197,138,.55)";
-      for (const mote of motes) {
-        mote.y += mote.v;
-        if (mote.y > canvas.height) {
-          mote.y = MOTE_RESET_Y;
-          mote.x = Math.random() * canvas.width;
-        }
-        ctx.beginPath();
-        ctx.arc(mote.x, mote.y, mote.r, 0, FULL_CIRCLE_RAD);
-        ctx.fill();
-      }
+      stepMotes(motes, canvas.width, canvas.height);
+      drawMotes(ctx, canvas.width, canvas.height, motes);
     });
 
     return () => {
