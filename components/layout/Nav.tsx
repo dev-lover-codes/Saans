@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { NavDropdown } from "@/components/layout/NavDropdown";
 import { useDisclosure } from "@/hooks/useDisclosure";
 
 /** Floating glass navigation bar with a shared morphing Explore dropdown. */
@@ -44,29 +45,7 @@ export function Nav() {
         <a className="nav__link nav__link--cta" href="#top-form">
           Check my city
         </a>
-        <div
-          className={`nav__menu${open ? " nav__menu--open" : ""}`}
-          id="nav-menu"
-          role="region"
-          aria-label="Explore Saans"
-        >
-          <a href="#today" onClick={close}>
-            <b>Today&apos;s air</b>
-            <span>Hour-by-hour PM2.5 and your best window</span>
-          </a>
-          <a href="#how" onClick={close}>
-            <b>The Breath Budget</b>
-            <span>How the numbers are worked out</span>
-          </a>
-          <a href="#story" onClick={close}>
-            <b>Small swaps</b>
-            <span>What each choice saves you</span>
-          </a>
-          <a href="#playbook" onClick={close}>
-            <b>Home &amp; street playbook</b>
-            <span>Free indoor hacks and clean-air routines</span>
-          </a>
-        </div>
+        <NavDropdown open={open} onSelect={close} />
       </nav>
     </header>
   );

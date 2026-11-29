@@ -1,8 +1,8 @@
 "use client";
 
-import { HOUSEHOLDS } from "@/lib/model/household";
+import { HouseholdSelect } from "@/components/hero/HouseholdSelect";
 import { CITY_NAME_MAX } from "@/lib/model/limits";
-import { HouseholdSchema, type HouseholdType } from "@/lib/schemas/domain";
+import type { HouseholdType } from "@/lib/schemas/domain";
 
 /** Controlled props for {@link CityForm}. */
 export interface CityFormProps {
@@ -45,28 +45,10 @@ export function CityForm({
           onChange={(e) => onCityChange(e.target.value)}
         />
       </div>
-
-      <div className="hhfield">
-        <label htmlFor="household">Household</label>
-        <select
-          id="household"
-          name="household"
-          value={household}
-          onChange={(e) => {
-            const parsed = HouseholdSchema.safeParse(e.target.value);
-            if (parsed.success) {
-              onHouseholdChange(parsed.data);
-            }
-          }}
-        >
-          {Object.values(HOUSEHOLDS).map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
+      <HouseholdSelect
+        household={household}
+        onHouseholdChange={onHouseholdChange}
+      />
       <button className="button" type="submit" disabled={loading}>
         {loading ? "Checking…" : "Build my budget"}
       </button>

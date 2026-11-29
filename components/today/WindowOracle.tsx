@@ -5,7 +5,6 @@ import { bestWindow, formatHourLabel } from "@/lib/model/windows";
 
 const DEFAULT_WINDOW_HOURS = 2;
 const DECIMAL_RADIX = 10;
-
 const WINDOW_OPTIONS = [
   { hours: 1, label: "1 hour (walk, errand)" },
   { hours: 2, label: "2 hours (school run + play)" },
@@ -27,17 +26,11 @@ export function WindowOracle({
   onLengthHoursChange,
 }: WindowOracleProps) {
   const [uncontrolledLength, setUncontrolledLength] =
-    useState<number>(DEFAULT_WINDOW_HOURS);
+    useState(DEFAULT_WINDOW_HOURS);
   const lengthHours = controlledLength ?? uncontrolledLength;
-
   const win = bestWindow(pm24, lengthHours);
   const peakVal = Math.max(...pm24);
   const windowLabel = `${formatHourLabel(startHour + win.start)} – ${formatHourLabel(startHour + win.start + lengthHours)}`;
-
-  const handleChange = (next: number) => {
-    setUncontrolledLength(next);
-    onLengthHoursChange?.(next);
-  };
 
   return (
     <div className="oracle reveal">
@@ -54,12 +47,13 @@ export function WindowOracle({
       <select
         id="oracle-length"
         value={lengthHours}
-        onChange={(e) =>
-          handleChange(
+        onChange={(e) => {
+          const next =
             Number.parseInt(e.target.value, DECIMAL_RADIX) ||
-              DEFAULT_WINDOW_HOURS
-          )
-        }
+            DEFAULT_WINDOW_HOURS;
+          setUncontrolledLength(next);
+          onLengthHoursChange?.(next);
+        }}
       >
         {WINDOW_OPTIONS.map((opt) => (
           <option key={opt.hours} value={opt.hours}>

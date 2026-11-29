@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { CityLayer } from "@/components/hero/CityLayer";
+import { StoryBackdrop } from "@/components/story/StoryBackdrop";
+import { StoryTitle } from "@/components/story/StoryTitle";
+import { SwapCard } from "@/components/story/SwapCard";
 import { useRootCssVariable } from "@/hooks/useRootCssVariable";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
-import { formatRange } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
 import { cssVars } from "@/lib/ui/cssVars";
 
@@ -18,24 +19,19 @@ interface SwapStoryProps {
   readonly reducedMotion: boolean;
 }
 
-/**
- * Sticky scroll-story showing the sky clearing as each of the four independent
- * swaps appears with its ±25% microgram saving and plain-English direct impact.
- */
+/** Sticky scroll-story showing the sky clearing as four swaps appear with ±25% savings. */
 export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const effectiveProgress = useScrollProgress(trackRef, reducedMotion);
-  const clearLevel = Math.min(1, Math.max(0, (effectiveProgress - 0.1) / 0.7));
-
+  const progress = useScrollProgress(trackRef, reducedMotion);
+  const clearLevel = reducedMotion
+    ? 1
+    : Math.min(1, Math.max(0, (progress - 0.1) / 0.7));
   useRootCssVariable(
     "--story-clear-level",
-    (reducedMotion ? 1 : clearLevel).toFixed(CLEAR_LEVEL_DECIMALS)
+    clearLevel.toFixed(CLEAR_LEVEL_DECIMALS)
   );
-
-  const topSaved = swaps.reduce(
-    (best, swap) => Math.max(best, swap.savedMicrograms),
-    0
-  );
+  const topSaved = swaps.reduce((b, s) => Math.max(b, s.savedMicrograms), 0);
+  const progressPct = `${(progress * PROGRESS_PCT_SCALE).toFixed(1)}%`;
 
   return (
     <section className="story" id="story" aria-labelledby="story-heading">
@@ -46,61 +42,24 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
       >
         <div className="story-stick">
           <div className="story-win">
-            <div className="sun" aria-hidden="true" />
-            <div className="haze" aria-hidden="true" />
-            <div className="haze haze--high" aria-hidden="true" />
-            <svg
-              className="birds"
-              viewBox="0 0 400 40"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path d="M40 20q8-10 16 0q8-10 16 0" />
-              <path d="M150 10q6-8 12 0q6-8 12 0" />
-              <path d="M290 24q7-9 14 0q7-9 14 0" />
-            </svg>
-            <CityLayer />
-
-            <div className="story-title">
-              <p className="eyebrow">03 · Small swaps</p>
-              <h2 id="story-heading">
-                Four small swaps. The biggest saves{" "}
-                <span>{formatRange(topSaved)}</span> µg a day.
-              </h2>
-            </div>
-
+            <StoryBackdrop />
+            <StoryTitle topSaved={topSaved} />
             <div className="story-cards">
-              {swaps.map((swap, index) => {
-                const visible =
-                  reducedMotion ||
-                  effectiveProgress >
-                    CARD_REVEAL_OFFSET + index * CARD_REVEAL_STEP;
-                return (
-                  <div
-                    key={swap.id}
-                    className={`swap-card${visible ? " swap-card--visible" : ""}`}
-                    data-testid="swap-story-card"
-                  >
-                    <h3 className="swap-card__title">{swap.title}</h3>
-                    <div className="swap-card__saving">
-                      &minus;{swap.low}–{swap.high}
-                    </div>
-                    <div className="swap-card__unit">
-                      µg of PM2.5 breathed, per day (±25%)
-                    </div>
-                    <p>{swap.description}</p>
-                    {swap.why && <p className="swap-card__why">{swap.why}</p>}
-                  </div>
-                );
-              })}
+              {swaps.map((swap, idx) => (
+                <SwapCard
+                  key={swap.id}
+                  swap={swap}
+                  visible={
+                    reducedMotion ||
+                    progress > CARD_REVEAL_OFFSET + idx * CARD_REVEAL_STEP
+                  }
+                />
+              ))}
             </div>
-
             <div
               className="progress"
               data-testid="swap-story-progress"
-              style={cssVars({
-                "--story-progress": `${(effectiveProgress * PROGRESS_PCT_SCALE).toFixed(1)}%`,
-              })}
+              style={cssVars({ "--story-progress": progressPct })}
             />
           </div>
         </div>

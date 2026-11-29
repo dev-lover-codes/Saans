@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import {
+  AccordionRow,
+  type AccordionStep,
+} from "@/components/story/AccordionRow";
 
-interface Step {
-  readonly num: string;
-  readonly title: string;
-  readonly body: string;
-}
-
-const STEPS: readonly Step[] = [
+const STEPS: readonly AccordionStep[] = [
   {
     num: "01",
     title: "Read the air",
@@ -46,41 +44,16 @@ export function HowAccordion() {
             explains; it never invents a number.
           </p>
         </div>
-
         <div className="accordion reveal">
-          {STEPS.map((step, index) => {
-            const isOpen = openIndex === index;
-            const btnId = `accordion-button-${index + 1}`;
-            const panelId = `accordion-panel-${index + 1}`;
-            return (
-              <div
-                key={step.num}
-                className={`accordion__row${isOpen ? " accordion__row--open" : ""}`}
-              >
-                <button
-                  type="button"
-                  className="accordion__button"
-                  id={btnId}
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                >
-                  <span className="accordion__number">{step.num}</span>
-                  <span className="accordion__title">{step.title}</span>
-                </button>
-                <div
-                  className="accordion__panel"
-                  id={panelId}
-                  role="region"
-                  aria-labelledby={btnId}
-                >
-                  <div>
-                    <p>{step.body}</p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {STEPS.map((step, index) => (
+            <AccordionRow
+              key={step.num}
+              step={step}
+              index={index}
+              isOpen={openIndex === index}
+              onToggle={() => setOpenIndex(openIndex === index ? -1 : index)}
+            />
+          ))}
         </div>
       </div>
     </section>

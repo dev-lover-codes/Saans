@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { PmChart } from "@/components/today/PmChart";
 import { PmTable } from "@/components/today/PmTable";
 import { StatRow } from "@/components/today/StatRow";
+import { useChartEntrance } from "@/hooks/useChartEntrance";
 import { bestWindow } from "@/lib/model/windows";
 import type { GroundStation } from "@/lib/schemas/air";
 
@@ -31,20 +31,7 @@ export function TodayCard({
   windowLength = DEFAULT_WINDOW_LENGTH,
   groundStation,
 }: TodayCardProps) {
-  const [animateIn, setAnimateIn] = useState(false);
-
-  useEffect(() => {
-    let innerId = 0;
-    const outerId = window.requestAnimationFrame(() => {
-      setAnimateIn(false);
-      innerId = window.requestAnimationFrame(() => setAnimateIn(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(outerId);
-      window.cancelAnimationFrame(innerId);
-    };
-  }, [pm24]);
-
+  const animateIn = useChartEntrance(pm24);
   const avgVal = pm24.reduce((sum, val) => sum + val, 0) / (pm24.length || 1);
   const safeWindowLen = Math.min(
     HOURS_PER_DAY,
@@ -60,7 +47,6 @@ export function TodayCard({
         source={source}
         place={place}
       />
-
       <PmChart
         pm24={pm24}
         startHour={startHour}
@@ -69,7 +55,6 @@ export function TodayCard({
         windowLength={safeWindowLen}
         animateIn={animateIn}
       />
-
       {groundStation && (
         <div className="live-extras">
           <span>
@@ -78,7 +63,6 @@ export function TodayCard({
           </span>
         </div>
       )}
-
       <PmTable pm24={pm24} startHour={startHour} />
     </div>
   );
