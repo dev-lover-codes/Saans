@@ -26,10 +26,12 @@ const TEST_FILES = [
 ];
 
 const sonarWarnRules = Object.fromEntries(
-  Object.entries(sonarjs.configs.recommended.rules ?? {}).map(([rule]) => [
-    rule,
-    "warn",
-  ])
+  Object.entries(sonarjs.configs.recommended.rules ?? {})
+    .filter(([, sev]) => {
+      const level = Array.isArray(sev) ? sev[0] : sev;
+      return level !== "off" && level !== 0;
+    })
+    .map(([rule]) => [rule, "warn"])
 );
 
 const eslintConfig = defineConfig([
