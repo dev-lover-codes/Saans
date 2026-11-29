@@ -1,7 +1,36 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import sonarjs from "eslint-plugin-sonarjs";
 import tseslint from "typescript-eslint";
+
+const PROD_SOURCE_FILES = [
+  "app/**/*.ts",
+  "app/**/*.tsx",
+  "components/**/*.ts",
+  "components/**/*.tsx",
+  "hooks/**/*.ts",
+  "hooks/**/*.tsx",
+  "lib/**/*.ts",
+  "lib/**/*.tsx",
+  "proxy.ts",
+];
+
+const TEST_FILES = [
+  "**/__tests__/**",
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  "test/**",
+  "e2e/**",
+  "vitest.setup.ts",
+];
+
+const sonarWarnRules = Object.fromEntries(
+  Object.entries(sonarjs.configs.recommended.rules ?? {}).map(([rule]) => [
+    rule,
+    "warn",
+  ])
+);
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -35,14 +64,23 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: [
-      "**/__tests__/**",
-      "**/*.test.ts",
-      "**/*.test.tsx",
-      "test/**",
-      "e2e/**",
-      "vitest.setup.ts",
-    ],
+    files: PROD_SOURCE_FILES,
+    ignores: TEST_FILES,
+    plugins: { sonarjs },
+    rules: {
+      ...sonarWarnRules,
+      "sonarjs/cognitive-complexity": ["warn", 10],
+      "max-lines-per-function": [
+        "warn",
+        { max: 50, skipBlankLines: true, skipComments: true },
+      ],
+      "max-statements": ["warn", 15],
+      "max-depth": ["warn", 3],
+      "react/no-multi-comp": ["warn", { ignoreStateless: false }],
+    },
+  },
+  {
+    files: TEST_FILES,
     rules: {
       "max-lines": "off",
       "max-params": "off",
