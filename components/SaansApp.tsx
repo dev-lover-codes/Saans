@@ -18,14 +18,7 @@ const FogCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        className="fog-canvas"
-        aria-hidden="true"
-        style={{
-          background:
-            "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--smog-level)*.5)), transparent 70%)",
-        }}
-      />
+      <div className="fog-canvas fog-canvas--fallback" aria-hidden="true" />
     ),
   }
 );

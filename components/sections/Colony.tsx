@@ -82,7 +82,7 @@ export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
         <h2 id="colony-heading" className="reveal">
           A neighbourhood breathes as one.
         </h2>
-        <p className="lede reveal" style={{ margin: "14px auto 0" }}>
+        <p className="lede colony__lede reveal">
           Illustrative goals for a school or housing society using Saans. These
           are illustrative goals, not measured results.
         </p>

@@ -6,6 +6,10 @@
   overflow: hidden;
 }
 
+.final .eyebrow {
+  color: #ffc58a;
+}
+
 .final h2 {
   max-width: 14ch;
   margin: 14px auto 22px;
@@ -78,6 +82,16 @@ footer a {
   width: 54px;
   height: 54px;
   margin-bottom: 12px;
+}
+
+.footer__brand {
+  color: #f6efe4;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.footer__credit {
+  margin-top: 12px;
 }
 
 /* REVEAL */

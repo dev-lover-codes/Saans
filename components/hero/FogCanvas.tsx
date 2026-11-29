@@ -84,16 +84,8 @@ export function FogCanvas({ subscribe }: FogCanvasProps) {
     <canvas
       ref={canvasRef}
       data-testid="fog-canvas"
-      className="fog-canvas"
+      className={webglFailed ? "fog-canvas fog-canvas--fallback" : "fog-canvas"}
       aria-hidden="true"
-      style={
-        webglFailed
-          ? {
-              background:
-                "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--smog-level)*.5)), transparent 70%)",
-            }
-          : undefined
-      }
     />
   );
 }

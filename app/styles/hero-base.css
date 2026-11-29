@@ -31,6 +31,14 @@
   display: block;
 }
 
+.fog-canvas--fallback {
+  background: radial-gradient(
+    120% 60% at 50% 100%,
+    rgba(217, 165, 102, calc(0.3 + var(--smog-level) * 0.5)),
+    transparent 70%
+  );
+}
+
 .hero-body {
   position: relative;
   z-index: 5;
@@ -51,11 +59,16 @@
   max-width: 11ch;
 }
 
+.hero-heading__word {
+  white-space: nowrap;
+  display: inline-block;
+}
+
 .hero h1 .hero-heading__char {
   display: inline-block;
   opacity: 0;
   transform: translateX(-18px);
-  animation: chin 0.5s ease forwards;
+  animation: chin 0.5s ease var(--char-delay, 0ms) forwards;
 }
 
 @keyframes chin {

@@ -1,3 +1,5 @@
+import { cssVars } from "@/lib/ui/cssVars";
+
 const CHAR_DELAY_STEP_MS = 30;
 const CHAR_DELAY_BASE_MS = 200;
 
@@ -20,7 +22,7 @@ export function HeroHeading({ reducedMotion }: HeroHeadingProps) {
       <span aria-hidden="true">
         {HEADING_WORDS.map(({ word, chars }, wordIndex) => (
           <span key={word}>
-            <span style={{ whiteSpace: "nowrap", display: "inline-block" }}>
+            <span className="hero-heading__word">
               {chars.map(({ char, index }) => {
                 const delay = reducedMotion
                   ? 0
@@ -29,7 +31,7 @@ export function HeroHeading({ reducedMotion }: HeroHeadingProps) {
                   <span
                     key={index}
                     className="hero-heading__char"
-                    style={{ animationDelay: `${delay}ms` }}
+                    style={cssVars({ "--char-delay": `${delay}ms` })}
                   >
                     {char}
                   </span>

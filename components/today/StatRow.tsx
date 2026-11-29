@@ -18,10 +18,7 @@ export function StatRow({ nowPm, avgPm, source, place }: StatRowProps) {
         <span>24h average</span>
       </div>
       <div className="stat">
-        <b
-          data-testid="status-source"
-          style={{ fontSize: "20px", paddingTop: "12px" }}
-        >
+        <b data-testid="status-source" className="stat__source">
           {source}
         </b>
         <span data-testid="status-place">{place}</span>

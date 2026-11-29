@@ -59,7 +59,9 @@ describe("Story components", () => {
 
     fireEvent.scroll(window);
     const prog = screen.getByTestId("swap-story-progress");
-    expect(parseFloat(prog.style.width)).toBeGreaterThan(0);
+    expect(
+      parseFloat(prog.style.getPropertyValue("--story-progress"))
+    ).toBeGreaterThan(0);
 
     rerender(<SwapStory swaps={swaps} reducedMotion={true} />);
     expect(

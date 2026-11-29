@@ -96,9 +96,7 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
         aria-hidden="true"
       />
       <div className="wrap">
-        <p className="eyebrow" style={{ color: "#ffc58a" }}>
-          Start today
-        </p>
+        <p className="eyebrow">Start today</p>
         <h2 id="cta-heading">Plan tomorrow&apos;s breath tonight.</h2>
         <p className="lede">
           Takes ten seconds. No sign-up. Your city stays on your device.

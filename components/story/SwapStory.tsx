@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CityLayer } from "@/components/hero/CityLayer";
+import { useRootCssVariable } from "@/hooks/useRootCssVariable";
 import { formatRange } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
+import { cssVars } from "@/lib/ui/cssVars";
 
 const CLEAR_LEVEL_DECIMALS = 3;
 const CARD_REVEAL_OFFSET = 0.12;
@@ -23,15 +25,15 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState(0);
   const effectiveProgress = reducedMotion ? 1 : progress;
+  const clearLevel = Math.min(1, Math.max(0, (effectiveProgress - 0.1) / 0.7));
+
+  useRootCssVariable(
+    "--story-clear-level",
+    (reducedMotion ? 1 : clearLevel).toFixed(CLEAR_LEVEL_DECIMALS)
+  );
 
   useEffect(() => {
-    if (reducedMotion) {
-      document.documentElement.style.setProperty(
-        "--story-clear-level",
-        "1.000"
-      );
-      return;
-    }
+    if (reducedMotion) return;
 
     let rafId = 0;
     const update = () => {
@@ -41,11 +43,6 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
       const total = track.offsetHeight - window.innerHeight;
       const progressRatio = Math.min(1, Math.max(0, -rect.top / (total || 1)));
       setProgress(progressRatio);
-      const clearLevel = Math.min(1, Math.max(0, (progressRatio - 0.1) / 0.7));
-      document.documentElement.style.setProperty(
-        "--story-clear-level",
-        clearLevel.toFixed(CLEAR_LEVEL_DECIMALS)
-      );
     };
 
     const onScroll = () => {
@@ -116,7 +113,7 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
                     <div className="swap-card__saving">
                       &minus;{swap.low}–{swap.high}
                     </div>
-                    <div style={{ fontSize: "11px", opacity: 0.85 }}>
+                    <div className="swap-card__unit">
                       µg of PM2.5 breathed, per day (±25%)
                     </div>
                     <p>{swap.description}</p>
@@ -129,9 +126,9 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
             <div
               className="progress"
               data-testid="swap-story-progress"
-              style={{
-                width: `${(effectiveProgress * PROGRESS_PCT_SCALE).toFixed(1)}%`,
-              }}
+              style={cssVars({
+                "--story-progress": `${(effectiveProgress * PROGRESS_PCT_SCALE).toFixed(1)}%`,
+              })}
             />
           </div>
         </div>

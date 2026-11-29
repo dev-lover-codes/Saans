@@ -91,11 +91,7 @@ export function Hero({ sky, form, status, fogSlot }: HeroProps) {
             </div>
           </div>
 
-          <p
-            className="tag fadein"
-            style={{ animationDelay: "1.4s" }}
-            aria-hidden="true"
-          >
+          <p className="tag fadein" aria-hidden="true">
             Read. Count. Swap.
           </p>
         </div>

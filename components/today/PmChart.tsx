@@ -2,6 +2,7 @@
 
 import { BANDS } from "@/lib/model/constants";
 import { bandFor, formatHourLabel } from "@/lib/model/windows";
+import { cssVars } from "@/lib/ui/cssVars";
 
 const BAR_STAGGER_MS = 18;
 const MIN_BAR_HEIGHT_PCT = 4;
@@ -51,11 +52,11 @@ export function PmChart({
               key={`${hourIndex}-${hourStr}`}
               className={`bar${isBest ? " best" : ""}`}
               data-best={isBest ? "true" : undefined}
-              style={{
-                height: `${heightPct}%`,
-                background: band.color,
-                transitionDelay: `${hourIndex * BAR_STAGGER_MS}ms`,
-              }}
+              style={cssVars({
+                "--bar-height": `${heightPct}%`,
+                "--bar-color": band.color,
+                "--bar-delay": `${hourIndex * BAR_STAGGER_MS}ms`,
+              })}
               title={`${hourStr}: ${Math.round(pmValue)} µg/m³ (${band.label})${isBest ? " — best window" : ""}`}
             />
           );
@@ -75,17 +76,12 @@ export function PmChart({
       <div className="legend" aria-hidden="true">
         {BANDS.map((band) => (
           <span key={band.id}>
-            <i style={{ background: band.color }} />
+            <i style={cssVars({ "--swatch-color": band.color })} />
             {band.label}
           </span>
         ))}
         <span>
-          <i
-            style={{
-              background: "transparent",
-              border: "2px solid #fff",
-            }}
-          />
+          <i className="legend__swatch--best" />
           Best {windowLength}h ({bestLabel})
         </span>
       </div>

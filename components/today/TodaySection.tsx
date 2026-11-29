@@ -36,7 +36,7 @@ export function TodaySection({
       <div className="wrap">
         <div className="head reveal">
           <p className="eyebrow">01 · Today</p>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <div className="today__chips">
             <span className="chip">Your location: {air.place}</span>
             <span className="chip">Routine: {profile.label}</span>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { setRootCssVariable } from "@/lib/ui/rootCss";
 
 const CLOCK_EASING = 0.045;
 const CSS_DECIMALS = 3;
@@ -51,13 +52,12 @@ export function useClock(initialSmogLevel = 1): UseClockResult {
   }, []);
 
   useEffect(() => {
-    const root = document.documentElement;
     const t0 = performance.now();
     let rafId = 0;
 
     if (reducedMotion) {
       currentSmogRef.current = targetRef.current;
-      root.style.setProperty(
+      setRootCssVariable(
         "--smog-level",
         currentSmogRef.current.toFixed(CSS_DECIMALS)
       );
@@ -76,7 +76,7 @@ export function useClock(initialSmogLevel = 1): UseClockResult {
         currentSmogRef.current +
         (target - currentSmogRef.current) * CLOCK_EASING;
       currentSmogRef.current = next;
-      root.style.setProperty("--smog-level", next.toFixed(CSS_DECIMALS));
+      setRootCssVariable("--smog-level", next.toFixed(CSS_DECIMALS));
 
       if (!document.hidden) {
         const tick: ClockTick = {

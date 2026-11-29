@@ -40,6 +40,10 @@ details.data-table td {
   line-height: 1;
 }
 
+.oracle .oracle__summary {
+  font-size: 16px;
+}
+
 .oracle label {
   font-size: 14px;
   color: var(--muted);

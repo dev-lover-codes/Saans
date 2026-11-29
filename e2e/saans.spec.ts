@@ -178,7 +178,9 @@ test.describe("Saans E2E", () => {
             "--story-clear-level"
           ) || "0"
         ),
-        progWidth: parseFloat(prog.style.width || "0"),
+        progWidth: parseFloat(
+          getComputedStyle(prog).getPropertyValue("--story-progress") || "0"
+        ),
       };
     });
 

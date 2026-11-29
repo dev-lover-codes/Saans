@@ -97,6 +97,6 @@ describe("Hero and FogCanvas", () => {
     renderSaans(<FogCanvas subscribe={fallbackClock.subscribe} />);
     const canvases = screen.getAllByTestId("fog-canvas");
     const fallback = canvases[canvases.length - 1];
-    expect(fallback?.getAttribute("style")).toContain("radial-gradient");
+    expect(fallback).toHaveClass("fog-canvas--fallback");
   });
 });

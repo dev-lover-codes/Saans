@@ -132,6 +132,10 @@
   text-align: center;
 }
 
+.colony .colony__lede {
+  margin: 14px auto 0;
+}
+
 .cgrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

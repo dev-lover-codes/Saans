@@ -46,7 +46,7 @@ export function WindowOracle({
       <div className="oracle__window" data-testid="oracle-window">
         {windowLabel}
       </div>
-      <p className="lede" style={{ fontSize: "16px" }}>
+      <p className="lede oracle__summary">
         Average PM2.5 in that window is about {Math.round(win.mean)} µg/m³,
         compared with a day-peak of {Math.round(peakVal)}.
       </p>

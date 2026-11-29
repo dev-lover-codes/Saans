@@ -19,19 +19,11 @@ export function Footer() {
             <circle cx="27" cy="27" r="5" fill="#ffc58a" />
           </svg>
           <p>
-            <strong
-              style={{
-                color: "#f6efe4",
-                fontFamily: "Georgia, serif",
-                fontSize: "20px",
-              }}
-            >
-              Saans
-            </strong>
+            <strong className="footer__brand">Saans</strong>
             <br />
             Your Breath Budget for smoggy days.
           </p>
-          <p style={{ marginTop: "12px" }}>
+          <p className="footer__credit">
             <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>{" "}
             (CC BY 4.0). Free for non-commercial use.
           </p>

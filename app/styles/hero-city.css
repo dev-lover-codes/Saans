@@ -125,6 +125,10 @@
   animation: fin 1s ease forwards;
 }
 
+.tag.fadein {
+  animation-delay: 1.4s;
+}
+
 @keyframes fin {
   to {
     opacity: 1;
