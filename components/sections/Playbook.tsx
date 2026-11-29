@@ -23,11 +23,15 @@ const GROUPS: readonly PlaybookTip["group"][] = [
  */
 export function Playbook({ swaps, place, householdLabel }: PlaybookProps) {
   return (
-    <section className="playbook" id="playbook" aria-labelledby="playH">
+    <section
+      className="playbook"
+      id="playbook"
+      aria-labelledby="playbook-heading"
+    >
       <div className="wrap">
-        <div className="head rv">
+        <div className="head reveal">
           <p className="eyebrow">04 · Home &amp; street playbook</p>
-          <h2 id="playH">Practical hacks and cleaner habits.</h2>
+          <h2 id="playbook-heading">Practical hacks and cleaner habits.</h2>
           <p className="lede">
             Free steps come first for {place} ({householdLabel.toLowerCase()}).
             Each tip shows its model-computed effect size and why it helps.
@@ -36,25 +40,29 @@ export function Playbook({ swaps, place, householdLabel }: PlaybookProps) {
 
         <div className="pgrid">
           {GROUPS.map((groupName) => (
-            <div key={groupName} className="pgroup rv">
+            <div key={groupName} className="pgroup reveal">
               <h3>{groupName}</h3>
-              {PLAYBOOK_TIPS.filter((t) => t.group === groupName).map((tip) => {
-                const tier = impactForSwap(swaps, tip.relatedSwap);
-                const linked = swaps.find((s) => s.id === tip.relatedSwap);
-                return (
-                  <article key={tip.id} className="ptip">
-                    <div className="ptip-head">
-                      <h4>{tip.title}</h4>
-                      <span className="chip">{tier} impact</span>
-                    </div>
-                    <p>{tip.detail}</p>
-                    {linked?.why && <p className="note">{linked.why}</p>}
-                    {tip.safetyNote && (
-                      <p className="ptip-safety">{tip.safetyNote}</p>
-                    )}
-                  </article>
-                );
-              })}
+              {PLAYBOOK_TIPS.filter((tip) => tip.group === groupName).map(
+                (tip) => {
+                  const tier = impactForSwap(swaps, tip.relatedSwap);
+                  const linked = swaps.find(
+                    (swap) => swap.id === tip.relatedSwap
+                  );
+                  return (
+                    <article key={tip.id} className="ptip">
+                      <div className="ptip-head">
+                        <h3 className="ptip__title">{tip.title}</h3>
+                        <span className="chip">{tier} impact</span>
+                      </div>
+                      <p>{tip.detail}</p>
+                      {linked?.why && <p className="note">{linked.why}</p>}
+                      {tip.safetyNote && (
+                        <p className="ptip-safety">{tip.safetyNote}</p>
+                      )}
+                    </article>
+                  );
+                }
+              )}
             </div>
           ))}
         </div>

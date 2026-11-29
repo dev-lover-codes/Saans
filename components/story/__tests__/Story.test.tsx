@@ -26,7 +26,7 @@ describe("Story components", () => {
     expect(b2).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("SwapStory updates progress and --sk on scroll and snaps when reducedMotion=true", () => {
+  it("SwapStory updates progress and --story-clear-level on scroll and snaps when reducedMotion=true", () => {
     const { swaps } = computeSwaps(SAMPLE_PM24, "school-family", 0);
     const { rerender } = renderSaans(
       <SwapStory swaps={swaps} reducedMotion={false} />
@@ -36,9 +36,7 @@ describe("Story components", () => {
       screen.getAllByText(/Why this works:/i).length
     ).toBeGreaterThanOrEqual(4);
 
-    const track = document.getElementById("track");
-    expect(track).not.toBeNull();
-    if (!track) return;
+    const track = screen.getByTestId("swap-story-track");
     Object.defineProperty(track, "offsetHeight", {
       value: 2000,
       configurable: true,
@@ -60,12 +58,12 @@ describe("Story components", () => {
     });
 
     fireEvent.scroll(window);
-    const prog = document.getElementById("prog");
-    expect(parseFloat(prog?.style.width ?? "0")).toBeGreaterThan(0);
+    const prog = screen.getByTestId("swap-story-progress");
+    expect(parseFloat(prog.style.width)).toBeGreaterThan(0);
 
     rerender(<SwapStory swaps={swaps} reducedMotion={true} />);
-    expect(document.documentElement.style.getPropertyValue("--sk")).toBe(
-      "1.000"
-    );
+    expect(
+      document.documentElement.style.getPropertyValue("--story-clear-level")
+    ).toBe("1.000");
   });
 });

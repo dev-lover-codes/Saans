@@ -68,14 +68,14 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
       if (!visibleRef.current || reducedMotion) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "rgba(255,197,138,.55)";
-      for (const m of motes) {
-        m.y += m.v;
-        if (m.y > canvas.height) {
-          m.y = MOTE_RESET_Y;
-          m.x = Math.random() * canvas.width;
+      for (const mote of motes) {
+        mote.y += mote.v;
+        if (mote.y > canvas.height) {
+          mote.y = MOTE_RESET_Y;
+          mote.x = Math.random() * canvas.width;
         }
         ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, FULL_CIRCLE_RAD);
+        ctx.arc(mote.x, mote.y, mote.r, 0, FULL_CIRCLE_RAD);
         ctx.fill();
       }
     });
@@ -88,10 +88,10 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
   }, [subscribe, reducedMotion]);
 
   return (
-    <section className="final" aria-labelledby="ctaH">
+    <section className="final" aria-labelledby="cta-heading">
       <canvas
         ref={canvasRef}
-        id="motes"
+        data-testid="motes-canvas"
         className="motes-canvas"
         aria-hidden="true"
       />
@@ -99,11 +99,11 @@ export function FinalCta({ subscribe, reducedMotion }: FinalCtaProps) {
         <p className="eyebrow" style={{ color: "#ffc58a" }}>
           Start today
         </p>
-        <h2 id="ctaH">Plan tomorrow&apos;s breath tonight.</h2>
+        <h2 id="cta-heading">Plan tomorrow&apos;s breath tonight.</h2>
         <p className="lede">
           Takes ten seconds. No sign-up. Your city stays on your device.
         </p>
-        <a className="btn big" href="#top-form">
+        <a className="button button--large" href="#top-form">
           Build my budget
         </a>
       </div>

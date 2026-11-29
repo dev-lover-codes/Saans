@@ -45,12 +45,12 @@ export function createRateLimiter(options: RateLimitOptions): RateLimiter {
 
   function purgeExpired(current: number): void {
     const cutoff = current - windowMs;
-    for (const [k, timestamps] of buckets) {
+    for (const [ipKey, timestamps] of buckets) {
       const fresh = timestamps.filter((ts) => ts > cutoff);
       if (fresh.length === 0) {
-        buckets.delete(k);
+        buckets.delete(ipKey);
       } else {
-        buckets.set(k, fresh);
+        buckets.set(ipKey, fresh);
       }
     }
     lastPurge = current;

@@ -44,16 +44,18 @@ test.describe("Saans E2E", () => {
   }) => {
     await page.goto("/");
     await expect(page.getByLabel("City name")).toHaveValue("Delhi");
-    await expect(page.locator("#sSrc")).toHaveText("Live");
-    await expect(page.locator("#sPlace")).toHaveText("Delhi, India");
+    await expect(page.getByTestId("status-source")).toHaveText("Live");
+    await expect(page.getByTestId("status-place")).toHaveText("Delhi, India");
 
-    const initialOracle = await page.locator("#oBig").textContent();
+    const initialOracle = await page.getByTestId("oracle-window").textContent();
 
     await page.getByLabel("City name").fill("Jaipur");
     await page.getByRole("button", { name: "Build my budget" }).click();
 
-    await expect(page.locator("#sPlace")).toHaveText("Jaipur, India");
-    await expect(page.locator("#oBig")).not.toHaveText(initialOracle ?? "");
+    await expect(page.getByTestId("status-place")).toHaveText("Jaipur, India");
+    await expect(page.getByTestId("oracle-window")).not.toHaveText(
+      initialOracle ?? ""
+    );
   });
 
   test("toggles Clear day and Smog day sky preview", async ({ page }) => {
@@ -112,9 +114,9 @@ test.describe("Saans E2E", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
 
-    const firstCard = page.locator(".scard").first();
-    await expect(firstCard).toHaveClass(/\bon\b/);
-    await expect(page.locator(".cnum").first()).toHaveText("120");
+    const firstCard = page.getByTestId("swap-story-card").first();
+    await expect(firstCard).toHaveClass(/swap-card--visible/);
+    await expect(page.getByTestId("colony-number").first()).toHaveText("120");
   });
 
   test("mobile viewport 390x844 has no horizontal scroll", async ({ page }) => {
@@ -130,15 +132,21 @@ test.describe("Saans E2E", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page.locator("#chart .bar.best")).toHaveCount(2);
+    await expect(
+      page.getByTestId("pm-chart").locator('[data-best="true"]')
+    ).toHaveCount(2);
 
     await page.getByLabel("How long do you need outside?").selectOption("3");
-    await expect(page.locator("#chart .bar.best")).toHaveCount(3);
-    await expect(page.locator("#oBig")).toContainText("11am – 2pm");
+    await expect(
+      page.getByTestId("pm-chart").locator('[data-best="true"]')
+    ).toHaveCount(3);
+    await expect(page.getByTestId("oracle-window")).toContainText("11am – 2pm");
 
     await page.getByLabel("How long do you need outside?").selectOption("1");
-    await expect(page.locator("#chart .bar.best")).toHaveCount(1);
-    await expect(page.locator("#oBig")).toContainText("1pm – 2pm");
+    await expect(
+      page.getByTestId("pm-chart").locator('[data-best="true"]')
+    ).toHaveCount(1);
+    await expect(page.getByTestId("oracle-window")).toContainText("1pm – 2pm");
   });
 
   test("Small swaps story sticks and animates cards and sky while scrolling", async ({
@@ -146,32 +154,36 @@ test.describe("Saans E2E", () => {
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
 
-    await page.evaluate(() => {
-      const track = document.getElementById("track");
-      if (!track) throw new Error("Missing #track");
-      const trackTop = track.getBoundingClientRect().top + window.scrollY;
-      const midScroll =
-        trackTop + (track.offsetHeight - window.innerHeight) * 0.75;
+    const track = page.getByTestId("swap-story-track");
+    await track.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const trackTop = rect.top + window.scrollY;
+      const midScroll = trackTop + (rect.height - window.innerHeight) * 0.75;
       window.scrollTo({ top: midScroll, behavior: "instant" });
     });
 
-    await expect(page.locator(".scard.on")).toHaveCount(4);
+    await expect(
+      page.locator('[data-testid="swap-story-card"].swap-card--visible')
+    ).toHaveCount(4);
     const metrics = await page.evaluate(() => {
       const stick = document.querySelector(".story-stick");
-      const prog = document.getElementById("prog");
+      const prog = document.querySelector<HTMLElement>(
+        '[data-testid="swap-story-progress"]'
+      );
       if (!stick || !prog) throw new Error("Missing story elements");
       return {
         stickTop: stick.getBoundingClientRect().top,
-        sk: parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--sk") ||
-            "0"
+        storyClearLevel: parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--story-clear-level"
+          ) || "0"
         ),
         progWidth: parseFloat(prog.style.width || "0"),
       };
     });
 
     expect(Math.abs(metrics.stickTop)).toBeLessThanOrEqual(2);
-    expect(metrics.sk).toBeGreaterThan(0.5);
+    expect(metrics.storyClearLevel).toBeGreaterThan(0.5);
     expect(metrics.progWidth).toBeGreaterThan(50);
   });
 });

@@ -36,37 +36,40 @@ export function HowAccordion() {
   const [openIndex, setOpenIndex] = useState<number>(0);
 
   return (
-    <section className="how" id="how" aria-labelledby="howH">
+    <section className="how" id="how" aria-labelledby="how-heading">
       <div className="wrap">
-        <div className="head rv">
+        <div className="head reveal">
           <p className="eyebrow">02 · How it works</p>
-          <h2 id="howH">Four steps. No black box.</h2>
+          <h2 id="how-heading">Four steps. No black box.</h2>
           <p className="lede">
             The numbers come from a plain formula you can read. The AI only
             explains; it never invents a number.
           </p>
         </div>
 
-        <div className="acc rv" id="acc">
-          {STEPS.map((step, i) => {
-            const isOpen = openIndex === i;
-            const btnId = `b${i + 1}`;
-            const panelId = `p${i + 1}`;
+        <div className="accordion reveal">
+          {STEPS.map((step, index) => {
+            const isOpen = openIndex === index;
+            const btnId = `accordion-button-${index + 1}`;
+            const panelId = `accordion-panel-${index + 1}`;
             return (
-              <div key={step.num} className={`acc-row${isOpen ? " open" : ""}`}>
+              <div
+                key={step.num}
+                className={`accordion__row${isOpen ? " accordion__row--open" : ""}`}
+              >
                 <button
                   type="button"
-                  className="acc-btn"
+                  className="accordion__button"
                   id={btnId}
                   aria-expanded={isOpen}
                   aria-controls={panelId}
-                  onClick={() => setOpenIndex(isOpen ? -1 : i)}
+                  onClick={() => setOpenIndex(isOpen ? -1 : index)}
                 >
-                  <span className="acc-num">{step.num}</span>
-                  <span className="acc-t">{step.title}</span>
+                  <span className="accordion__number">{step.num}</span>
+                  <span className="accordion__title">{step.title}</span>
                 </button>
                 <div
-                  className="acc-panel"
+                  className="accordion__panel"
                   id={panelId}
                   role="region"
                   aria-labelledby={btnId}

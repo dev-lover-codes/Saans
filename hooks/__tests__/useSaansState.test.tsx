@@ -8,7 +8,7 @@ describe("useSaansState", () => {
     vi.restoreAllMocks();
   });
 
-  it("computes swaps and reveals .rv elements when reducedMotion is active", () => {
+  it("computes swaps and reveals elements when reducedMotion is active", () => {
     mockMatchMedia(true);
     vi.stubGlobal(
       "fetch",
@@ -16,16 +16,16 @@ describe("useSaansState", () => {
     );
 
     const div = document.createElement("div");
-    div.className = "rv";
+    div.className = "reveal";
     document.body.appendChild(div);
 
     const { result } = renderHook(() => useSaansState());
     expect(result.current.swaps).toHaveLength(4);
-    expect(div.classList.contains("in")).toBe(true);
+    expect(div.classList.contains("reveal--visible")).toBe(true);
     div.remove();
   });
 
-  it("wires IntersectionObserver for .rv elements when reducedMotion is false", () => {
+  it("wires IntersectionObserver for reveal elements when reducedMotion is false", () => {
     mockMatchMedia(false);
     vi.stubGlobal(
       "IntersectionObserver",
@@ -44,11 +44,11 @@ describe("useSaansState", () => {
     );
 
     const div = document.createElement("div");
-    div.className = "rv";
+    div.className = "reveal";
     document.body.appendChild(div);
 
     renderHook(() => useSaansState());
-    expect(div.classList.contains("in")).toBe(true);
+    expect(div.classList.contains("reveal--visible")).toBe(true);
     div.remove();
   });
 });

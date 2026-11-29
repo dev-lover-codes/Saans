@@ -20,14 +20,14 @@ function chipLabel(state: ExplainState): string {
  */
 export function ExplainPanel({ state, onExplain }: ExplainPanelProps) {
   return (
-    <div className="explain-box rv">
+    <div className="explain-box reveal">
       <div className="explain-head">
         <div>
           <span className="chip">{chipLabel(state)}</span>
         </div>
         <button
           type="button"
-          className="btn"
+          className="button"
           onClick={onExplain}
           disabled={state.loading}
         >

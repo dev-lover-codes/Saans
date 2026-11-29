@@ -45,7 +45,7 @@ export function TodayCard({
     };
   }, [pm24]);
 
-  const avgVal = pm24.reduce((a, b) => a + b, 0) / (pm24.length || 1);
+  const avgVal = pm24.reduce((sum, val) => sum + val, 0) / (pm24.length || 1);
   const safeWindowLen = Math.min(
     HOURS_PER_DAY,
     Math.max(1, Math.trunc(windowLength))
@@ -53,7 +53,7 @@ export function TodayCard({
   const bestWin = bestWindow(pm24, safeWindowLen);
 
   return (
-    <div className="card rv">
+    <div className="card reveal">
       <StatRow
         nowPm={pm24[0] ?? 0}
         avgPm={avgVal}

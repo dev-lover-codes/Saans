@@ -32,19 +32,15 @@ export function TodaySection({
   explain,
 }: TodaySectionProps) {
   return (
-    <section className="today" id="today" aria-labelledby="todayH">
+    <section className="today" id="today" aria-labelledby="today-heading">
       <div className="wrap">
-        <div className="head rv">
+        <div className="head reveal">
           <p className="eyebrow">01 · Today</p>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <span className="chip" id="locChip">
-              Your location: {air.place}
-            </span>
-            <span className="chip" id="hhChip">
-              Routine: {profile.label}
-            </span>
+            <span className="chip">Your location: {air.place}</span>
+            <span className="chip">Routine: {profile.label}</span>
           </div>
-          <h2 id="todayH">
+          <h2 id="today-heading">
             The next 24 hours, in <em>{air.place}</em>.
           </h2>
           <p className="lede">

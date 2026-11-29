@@ -6,21 +6,21 @@ import { useEffect, useRef, useState } from "react";
 export function Nav() {
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
-  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && open) {
         setOpen(false);
-        btnRef.current?.focus();
+        buttonRef.current?.focus();
       }
     };
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (event: MouseEvent) => {
       if (
         open &&
         navRef.current &&
-        e.target instanceof Node &&
-        !navRef.current.contains(e.target)
+        event.target instanceof Node &&
+        !navRef.current.contains(event.target)
       ) {
         setOpen(false);
       }
@@ -35,7 +35,7 @@ export function Nav() {
 
   return (
     <header className="nav" role="banner">
-      <nav ref={navRef} className="nav-in" aria-label="Main">
+      <nav ref={navRef} className="nav__bar" aria-label="Main">
         <a className="logo" href="#top" aria-label="Saans home">
           <svg
             viewBox="0 0 24 24"
@@ -49,28 +49,28 @@ export function Nav() {
           Saans
         </a>
         <button
-          ref={btnRef}
+          ref={buttonRef}
           type="button"
-          className="nv"
-          id="menuBtn"
+          className="nav__link"
+          id="nav-menu-button"
           aria-expanded={open}
-          aria-controls="morph"
+          aria-controls="nav-menu"
           onClick={() => setOpen((prev) => !prev)}
         >
           Explore
         </button>
-        <a className="nv hide-sm" href="#today">
+        <a className="nav__link nav__link--desktop-only" href="#today">
           Today
         </a>
-        <a className="nv hide-sm" href="#how">
+        <a className="nav__link nav__link--desktop-only" href="#how">
           How it works
         </a>
-        <a className="nv cta" href="#top-form">
+        <a className="nav__link nav__link--cta" href="#top-form">
           Check my city
         </a>
         <div
-          className={`morph${open ? " on" : ""}`}
-          id="morph"
+          className={`nav__menu${open ? " nav__menu--open" : ""}`}
+          id="nav-menu"
           role="region"
           aria-label="Explore Saans"
         >

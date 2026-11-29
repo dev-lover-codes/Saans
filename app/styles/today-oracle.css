@@ -1,4 +1,4 @@
-details.tbl summary {
+details.data-table summary {
   cursor: pointer;
   opacity: 0.92;
   min-height: 44px;
@@ -6,14 +6,14 @@ details.tbl summary {
   align-items: center;
 }
 
-details.tbl table {
+details.data-table table {
   width: 100%;
   border-collapse: collapse;
   margin-top: 8px;
 }
 
-details.tbl th,
-details.tbl td {
+details.data-table th,
+details.data-table td {
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   padding: 6px;
   text-align: left;
@@ -33,7 +33,7 @@ details.tbl td {
   font-size: 30px;
 }
 
-.oracle .big {
+.oracle__window {
   font-family: var(--serif);
   font-size: clamp(40px, 5vw, 64px);
   color: var(--rust);

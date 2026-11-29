@@ -10,7 +10,7 @@ header.nav {
   justify-content: center;
 }
 
-.nav-in {
+.nav__bar {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -41,8 +41,8 @@ header.nav {
   height: 20px;
 }
 
-.nav-in button.nv,
-.nav-in a.nv {
+.nav__bar button.nav__link,
+.nav__bar a.nav__link {
   background: none;
   border: 0;
   color: inherit;
@@ -57,23 +57,23 @@ header.nav {
   text-decoration: none;
 }
 
-.nav-in .nv:hover,
-.nav-in .nv[aria-expanded="true"] {
+.nav__bar .nav__link:hover,
+.nav__bar .nav__link[aria-expanded="true"] {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.nav-in .cta {
+.nav__bar .nav__link--cta {
   background: #f6efe4;
   color: var(--ink);
   margin-left: 6px;
   font-weight: 600;
 }
 
-.nav-in .cta:hover {
+.nav__bar .nav__link--cta:hover {
   background: #fff;
 }
 
-.morph {
+.nav__menu {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
@@ -94,12 +94,12 @@ header.nav {
   overflow: hidden;
 }
 
-.morph.on {
+.nav__menu--open {
   opacity: 1;
   visibility: visible;
 }
 
-.morph a {
+.nav__menu a {
   display: block;
   color: #f6efe4;
   text-decoration: none;
@@ -109,23 +109,23 @@ header.nav {
   font-size: 14px;
 }
 
-.morph a:hover,
-.morph a:focus-visible {
+.nav__menu a:hover,
+.nav__menu a:focus-visible {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.morph a b {
+.nav__menu a b {
   display: block;
   font-weight: 600;
 }
 
-.morph a span {
+.nav__menu a span {
   opacity: 0.82;
   font-size: 13px;
 }
 
 @media (max-width: 640px) {
-  .nav-in .nv.hide-sm {
+  .nav__bar .nav__link--desktop-only {
     display: none;
   }
 }

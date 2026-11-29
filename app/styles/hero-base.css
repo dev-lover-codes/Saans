@@ -17,8 +17,8 @@
   z-index: 0;
   background: linear-gradient(
     180deg,
-    color-mix(in oklab, #cfe0ee, #b88a55 calc(var(--k) * 100%)) 0%,
-    color-mix(in oklab, #eef2f4, #6e5039 calc(var(--k) * 100%)) 100%
+    color-mix(in oklab, #cfe0ee, #b88a55 calc(var(--smog-level) * 100%)) 0%,
+    color-mix(in oklab, #eef2f4, #6e5039 calc(var(--smog-level) * 100%)) 100%
   );
 }
 
@@ -51,7 +51,7 @@
   max-width: 11ch;
 }
 
-.hero h1 .ch {
+.hero h1 .hero-heading__char {
   display: inline-block;
   opacity: 0;
   transform: translateX(-18px);
@@ -82,7 +82,7 @@
   color: #f6efe4;
 }
 
-.dock p.cap {
+.dock p.hero-dock__caption {
   font-size: 15px;
   margin-bottom: 14px;
   color: #f6efe4;

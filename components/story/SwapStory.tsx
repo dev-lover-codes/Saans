@@ -5,7 +5,7 @@ import { CityLayer } from "@/components/hero/CityLayer";
 import { formatRange } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
 
-const SK_DECIMALS = 3;
+const CLEAR_LEVEL_DECIMALS = 3;
 const CARD_REVEAL_OFFSET = 0.12;
 const CARD_REVEAL_STEP = 0.18;
 const PROGRESS_PCT_SCALE = 100;
@@ -26,7 +26,10 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
 
   useEffect(() => {
     if (reducedMotion) {
-      document.documentElement.style.setProperty("--sk", "1.000");
+      document.documentElement.style.setProperty(
+        "--story-clear-level",
+        "1.000"
+      );
       return;
     }
 
@@ -36,12 +39,12 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
       if (!track) return;
       const rect = track.getBoundingClientRect();
       const total = track.offsetHeight - window.innerHeight;
-      const p = Math.min(1, Math.max(0, -rect.top / (total || 1)));
-      setProgress(p);
-      const sk = Math.min(1, Math.max(0, (p - 0.1) / 0.7));
+      const progressRatio = Math.min(1, Math.max(0, -rect.top / (total || 1)));
+      setProgress(progressRatio);
+      const clearLevel = Math.min(1, Math.max(0, (progressRatio - 0.1) / 0.7));
       document.documentElement.style.setProperty(
-        "--sk",
-        sk.toFixed(SK_DECIMALS)
+        "--story-clear-level",
+        clearLevel.toFixed(CLEAR_LEVEL_DECIMALS)
       );
     };
 
@@ -61,18 +64,22 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
   }, [reducedMotion]);
 
   const topSaved = swaps.reduce(
-    (acc, s) => Math.max(acc, s.savedMicrograms),
+    (best, swap) => Math.max(best, swap.savedMicrograms),
     0
   );
 
   return (
-    <section className="story" id="story" aria-labelledby="storyH">
-      <div className="story-track" id="track" ref={trackRef}>
+    <section className="story" id="story" aria-labelledby="story-heading">
+      <div
+        className="story-track"
+        data-testid="swap-story-track"
+        ref={trackRef}
+      >
         <div className="story-stick">
-          <div className="story-win" id="swin">
+          <div className="story-win">
             <div className="sun" aria-hidden="true" />
             <div className="haze" aria-hidden="true" />
-            <div className="haze b" aria-hidden="true" />
+            <div className="haze haze--high" aria-hidden="true" />
             <svg
               className="birds"
               viewBox="0 0 400 40"
@@ -87,32 +94,33 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
 
             <div className="story-title">
               <p className="eyebrow">03 · Small swaps</p>
-              <h2 id="storyH">
+              <h2 id="story-heading">
                 Four small swaps. The biggest saves{" "}
-                <span id="stSave">{formatRange(topSaved)}</span> µg a day.
+                <span>{formatRange(topSaved)}</span> µg a day.
               </h2>
             </div>
 
-            <div className="story-cards" id="scards">
-              {swaps.map((s, i) => {
+            <div className="story-cards">
+              {swaps.map((swap, index) => {
                 const visible =
                   reducedMotion ||
-                  effectiveProgress > CARD_REVEAL_OFFSET + i * CARD_REVEAL_STEP;
+                  effectiveProgress >
+                    CARD_REVEAL_OFFSET + index * CARD_REVEAL_STEP;
                 return (
                   <div
-                    key={s.id}
-                    className={`scard${visible ? " on" : ""}`}
-                    data-i={i}
+                    key={swap.id}
+                    className={`swap-card${visible ? " swap-card--visible" : ""}`}
+                    data-testid="swap-story-card"
                   >
-                    <h4>{s.title}</h4>
-                    <div className="sv">
-                      &minus;{s.low}–{s.high}
+                    <h3 className="swap-card__title">{swap.title}</h3>
+                    <div className="swap-card__saving">
+                      &minus;{swap.low}–{swap.high}
                     </div>
                     <div style={{ fontSize: "11px", opacity: 0.85 }}>
                       µg of PM2.5 breathed, per day (±25%)
                     </div>
-                    <p>{s.description}</p>
-                    {s.why && <p className="scard-why">{s.why}</p>}
+                    <p>{swap.description}</p>
+                    {swap.why && <p className="swap-card__why">{swap.why}</p>}
                   </div>
                 );
               })}
@@ -120,7 +128,7 @@ export function SwapStory({ swaps, reducedMotion }: SwapStoryProps) {
 
             <div
               className="progress"
-              id="prog"
+              data-testid="swap-story-progress"
               style={{
                 width: `${(effectiveProgress * PROGRESS_PCT_SCALE).toFixed(1)}%`,
               }}

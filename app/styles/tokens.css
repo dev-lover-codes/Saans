@@ -9,8 +9,8 @@
   --clear: #7fa6c9;
   --glass: rgba(22, 18, 14, 0.76);
   --line: rgba(29, 26, 22, 0.18);
-  --k: 1;
-  --sk: 0;
+  --smog-level: 1;
+  --story-clear-level: 0;
   --serif: Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
@@ -123,21 +123,21 @@ h2 {
   background: var(--line);
 }
 
-.blueprint .v1 {
+.blueprint__line--left {
   left: 8%;
   top: 0;
   bottom: 0;
   width: 1px;
 }
 
-.blueprint .v2 {
+.blueprint__line--right {
   right: 8%;
   top: 0;
   bottom: 0;
   width: 1px;
 }
 
-.blueprint .h1 {
+.blueprint__line--top {
   top: 92px;
   left: 0;
   right: 0;

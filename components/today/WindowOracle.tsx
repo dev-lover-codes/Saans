@@ -40,21 +40,19 @@ export function WindowOracle({
   };
 
   return (
-    <div className="oracle rv">
-      <span className="chip" id="oChip">
-        Window Oracle
-      </span>
+    <div className="oracle reveal">
+      <span className="chip">Window Oracle</span>
       <h3>Your best time outside</h3>
-      <div className="big" id="oBig">
+      <div className="oracle__window" data-testid="oracle-window">
         {windowLabel}
       </div>
-      <p id="oText" className="lede" style={{ fontSize: "16px" }}>
+      <p className="lede" style={{ fontSize: "16px" }}>
         Average PM2.5 in that window is about {Math.round(win.mean)} µg/m³,
         compared with a day-peak of {Math.round(peakVal)}.
       </p>
-      <label htmlFor="oLen">How long do you need outside?</label>
+      <label htmlFor="oracle-length">How long do you need outside?</label>
       <select
-        id="oLen"
+        id="oracle-length"
         value={lengthHours}
         onChange={(e) =>
           handleChange(

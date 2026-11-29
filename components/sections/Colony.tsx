@@ -27,7 +27,7 @@ export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [values, setValues] = useState<number[]>(() => COUNTERS.map(() => 0));
   const displayedValues = reducedMotion
-    ? COUNTERS.map((c) => c.target)
+    ? COUNTERS.map((counter) => counter.target)
     : values;
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
       const id = window.requestAnimationFrame(() =>
-        setValues(COUNTERS.map((c) => c.target))
+        setValues(COUNTERS.map((counter) => counter.target))
       );
       return () => window.cancelAnimationFrame(id);
     }
@@ -51,10 +51,12 @@ export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
           observer.disconnect();
           const start = performance.now();
           const step = (now: number) => {
-            const k = Math.min(1, (now - start) / COUNTER_DURATION_MS);
-            const eased = 1 - Math.pow(1 - k, COUNTER_EASE_POWER);
-            setValues(COUNTERS.map((c) => Math.round(c.target * eased)));
-            if (k < 1) rafId = window.requestAnimationFrame(step);
+            const progress = Math.min(1, (now - start) / COUNTER_DURATION_MS);
+            const eased = 1 - Math.pow(1 - progress, COUNTER_EASE_POWER);
+            setValues(
+              COUNTERS.map((counter) => Math.round(counter.target * eased))
+            );
+            if (progress < 1) rafId = window.requestAnimationFrame(step);
           };
           rafId = window.requestAnimationFrame(step);
         }
@@ -70,25 +72,29 @@ export function Colony({ reducedMotion }: { readonly reducedMotion: boolean }) {
   }, [reducedMotion]);
 
   return (
-    <section className="colony" ref={sectionRef} aria-labelledby="colH">
+    <section
+      className="colony"
+      ref={sectionRef}
+      aria-labelledby="colony-heading"
+    >
       <div className="wrap">
         <p className="eyebrow">06 · Together</p>
-        <h2 id="colH" className="rv">
+        <h2 id="colony-heading" className="reveal">
           A neighbourhood breathes as one.
         </h2>
-        <p className="lede rv" style={{ margin: "14px auto 0" }}>
+        <p className="lede reveal" style={{ margin: "14px auto 0" }}>
           Illustrative goals for a school or housing society using Saans. These
           are illustrative goals, not measured results.
         </p>
 
         <div className="cgrid">
-          {COUNTERS.map((c, idx) => (
-            <div key={c.label} className="rv">
-              <div className="cnum">
-                {displayedValues[idx] ?? 0}
-                {c.suffix}
+          {COUNTERS.map((counter, index) => (
+            <div key={counter.label} className="reveal">
+              <div className="colony__number" data-testid="colony-number">
+                {displayedValues[index] ?? 0}
+                {counter.suffix}
               </div>
-              <span>{c.label}</span>
+              <span>{counter.label}</span>
             </div>
           ))}
         </div>

@@ -28,7 +28,9 @@ export interface UseAirDataResult {
 const DEFAULT_CITY = "Delhi";
 
 /** Manages city air forecast state, household routine preference, and /api/air calls. */
-export function useAirData(onSkyTarget: (k: number) => void): UseAirDataResult {
+export function useAirData(
+  onSmogLevelChange: (level: number) => void
+): UseAirDataResult {
   const [cityInput, setCityInput] = useState<string>(DEFAULT_CITY);
   const [household, setHouseholdState] = useState<HouseholdType>("default");
   const didInitRef = useRef(false);
@@ -69,10 +71,10 @@ export function useAirData(onSkyTarget: (k: number) => void): UseAirDataResult {
         : data.place;
 
       savePrefs({ city: data.place, household });
-      onSkyTarget(skyTargetForPm(data.pm24));
+      onSmogLevelChange(skyTargetForPm(data.pm24));
       dispatch({ type: "SEARCH_SUCCESS", data, displayPlace });
     },
-    [household, onSkyTarget]
+    [household, onSmogLevelChange]
   );
 
   useEffect(() => {

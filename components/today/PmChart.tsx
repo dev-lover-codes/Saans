@@ -33,47 +33,50 @@ export function PmChart({
   return (
     <>
       <div
-        className={`chart${animateIn ? " in" : ""}`}
-        id="chart"
+        className={`chart${animateIn ? " chart--animated" : ""}`}
+        data-testid="pm-chart"
         role="img"
         aria-label={`Bar chart of hourly PM2.5 for the next 24 hours in ${place}. Cleanest ${windowLength}-hour window is ${bestLabel}. A table with the same values follows.`}
       >
-        {pm24.map((v, i) => {
-          const band = bandFor(v);
+        {pm24.map((pmValue, hourIndex) => {
+          const band = bandFor(pmValue);
           const heightPct = Math.max(
             MIN_BAR_HEIGHT_PCT,
-            (v / maxVal) * PERCENT_SCALE
+            (pmValue / maxVal) * PERCENT_SCALE
           );
-          const hourStr = formatHourLabel(startHour + i);
-          const isBest = i >= bestStart && i < bestEnd;
+          const hourStr = formatHourLabel(startHour + hourIndex);
+          const isBest = hourIndex >= bestStart && hourIndex < bestEnd;
           return (
             <div
-              key={`${i}-${hourStr}`}
+              key={`${hourIndex}-${hourStr}`}
               className={`bar${isBest ? " best" : ""}`}
+              data-best={isBest ? "true" : undefined}
               style={{
                 height: `${heightPct}%`,
                 background: band.color,
-                transitionDelay: `${i * BAR_STAGGER_MS}ms`,
+                transitionDelay: `${hourIndex * BAR_STAGGER_MS}ms`,
               }}
-              title={`${hourStr}: ${Math.round(v)} µg/m³ (${band.label})${isBest ? " — best window" : ""}`}
+              title={`${hourStr}: ${Math.round(pmValue)} µg/m³ (${band.label})${isBest ? " — best window" : ""}`}
             />
           );
         })}
       </div>
 
-      <div className="axis" id="axis" aria-hidden="true">
-        {pm24.map((_, i) => (
-          <span key={i}>
-            {i % AXIS_TICK_STEP === 0 ? formatHourLabel(startHour + i) : ""}
+      <div className="axis" aria-hidden="true">
+        {pm24.map((_, hourIndex) => (
+          <span key={hourIndex}>
+            {hourIndex % AXIS_TICK_STEP === 0
+              ? formatHourLabel(startHour + hourIndex)
+              : ""}
           </span>
         ))}
       </div>
 
       <div className="legend" aria-hidden="true">
-        {BANDS.map((b) => (
-          <span key={b.id}>
-            <i style={{ background: b.color }} />
-            {b.label}
+        {BANDS.map((band) => (
+          <span key={band.id}>
+            <i style={{ background: band.color }} />
+            {band.label}
           </span>
         ))}
         <span>

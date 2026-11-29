@@ -13,14 +13,14 @@ describe("Hero and FogCanvas", () => {
 
   it("Hero toggle switches aria-pressed, updates inputs, and submits city form", async () => {
     const user = userEvent.setup();
-    const onSkyChange = vi.fn();
+    const onSmogLevelChange = vi.fn();
     const onCityChange = vi.fn();
     const onHouseholdChange = vi.fn();
     const onSearch = vi.fn();
 
     const { rerender } = renderSaans(
       <Hero
-        sky={{ targetK: 1, onSkyChange, reducedMotion: true }}
+        sky={{ smogLevel: 1, onSmogLevelChange, reducedMotion: true }}
         form={{
           cityInput: "Delhi",
           onCityChange,
@@ -39,10 +39,10 @@ describe("Hero and FogCanvas", () => {
     expect(smogBtn).toHaveAttribute("aria-pressed", "true");
 
     await user.click(clearBtn);
-    expect(onSkyChange).toHaveBeenCalledWith(0);
+    expect(onSmogLevelChange).toHaveBeenCalledWith(0);
 
     await user.click(smogBtn);
-    expect(onSkyChange).toHaveBeenCalledWith(1);
+    expect(onSmogLevelChange).toHaveBeenCalledWith(1);
 
     await user.type(screen.getByLabelText("City name"), "a");
     expect(onCityChange).toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe("Hero and FogCanvas", () => {
 
     rerender(
       <Hero
-        sky={{ targetK: 0, onSkyChange, reducedMotion: true }}
+        sky={{ smogLevel: 0, onSmogLevelChange, reducedMotion: true }}
         form={{
           cityInput: "",
           onCityChange,
@@ -85,19 +85,18 @@ describe("Hero and FogCanvas", () => {
     );
 
     const clock = createClockHarness();
-    const { container, unmount } = renderSaans(
-      <FogCanvas subscribe={clock.subscribe} />
-    );
-    expect(container.querySelector("canvas#fog")).toBeInTheDocument();
-    clock.emit({ elapsedSec: 1, k: 1, reducedMotion: false });
+    const { unmount } = renderSaans(<FogCanvas subscribe={clock.subscribe} />);
+    expect(screen.getByTestId("fog-canvas")).toBeInTheDocument();
+    clock.emit({ elapsedSec: 1, smogLevel: 1, reducedMotion: false });
     expect(mockGl.drawArrays).toHaveBeenCalled();
     fireEvent(window, new Event("resize"));
     unmount();
 
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const fallbackClock = createClockHarness();
-    const res = renderSaans(<FogCanvas subscribe={fallbackClock.subscribe} />);
-    const fog = res.container.querySelector("canvas#fog") as HTMLCanvasElement;
-    expect(fog.style.background).toContain("radial-gradient");
+    renderSaans(<FogCanvas subscribe={fallbackClock.subscribe} />);
+    const canvases = screen.getAllByTestId("fog-canvas");
+    const fallback = canvases[canvases.length - 1];
+    expect(fallback?.getAttribute("style")).toContain("radial-gradient");
   });
 });

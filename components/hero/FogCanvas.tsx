@@ -68,7 +68,7 @@ export function FogCanvas({ subscribe }: FogCanvasProps) {
       const { gl, uK, uT, uR } = program;
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(uK, tick.k);
+      gl.uniform1f(uK, tick.smogLevel);
       gl.uniform1f(uT, tick.elapsedSec);
       gl.uniform2f(uR, canvas.width, canvas.height);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, FOG_QUAD_VERTICES);
@@ -83,14 +83,14 @@ export function FogCanvas({ subscribe }: FogCanvasProps) {
   return (
     <canvas
       ref={canvasRef}
-      id="fog"
+      data-testid="fog-canvas"
       className="fog-canvas"
       aria-hidden="true"
       style={
         webglFailed
           ? {
               background:
-                "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--k)*.5)), transparent 70%)",
+                "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--smog-level)*.5)), transparent 70%)",
             }
           : undefined
       }

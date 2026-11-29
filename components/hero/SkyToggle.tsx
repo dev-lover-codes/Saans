@@ -2,26 +2,24 @@
 
 interface SkyToggleProps {
   readonly isClear: boolean;
-  readonly onSkyChange: (k: number) => void;
+  readonly onSmogLevelChange: (level: number) => void;
 }
 
 /** Accessible Clear-day / Smog-day toggle group driving the hero fog state. */
-export function SkyToggle({ isClear, onSkyChange }: SkyToggleProps) {
+export function SkyToggle({ isClear, onSmogLevelChange }: SkyToggleProps) {
   return (
     <div className="toggle" role="group" aria-label="Preview the sky">
       <button
         type="button"
-        id="tClear"
         aria-pressed={isClear}
-        onClick={() => onSkyChange(0)}
+        onClick={() => onSmogLevelChange(0)}
       >
         Clear day
       </button>
       <button
         type="button"
-        id="tSmog"
         aria-pressed={!isClear}
-        onClick={() => onSkyChange(1)}
+        onClick={() => onSmogLevelChange(1)}
       >
         Smog day
       </button>

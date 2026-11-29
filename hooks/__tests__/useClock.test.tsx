@@ -8,7 +8,7 @@ describe("useClock", () => {
     vi.restoreAllMocks();
   });
 
-  it("drives --k updates and notifies subscribers on visible animation frames", () => {
+  it("drives --smog-level updates and notifies subscribers on visible animation frames", () => {
     const rafCallbacks: FrameRequestCallback[] = [];
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       rafCallbacks.push(cb);
@@ -22,14 +22,16 @@ describe("useClock", () => {
     const unsubscribe = result.current.subscribe(tickSpy);
 
     act(() => {
-      result.current.setTargetK(0);
+      result.current.setTargetSmogLevel(0);
     });
     act(() => {
       rafCallbacks.shift()?.(16);
     });
 
     expect(tickSpy).toHaveBeenCalled();
-    expect(document.documentElement.style.getPropertyValue("--k")).not.toBe("");
+    expect(
+      document.documentElement.style.getPropertyValue("--smog-level")
+    ).not.toBe("");
 
     Object.defineProperty(document, "hidden", {
       value: true,
@@ -48,7 +50,7 @@ describe("useClock", () => {
     unmount();
   });
 
-  it("snaps --k immediately when prefers-reduced-motion matches", () => {
+  it("snaps --smog-level immediately when prefers-reduced-motion matches", () => {
     mockMatchMedia(true);
 
     const tickSpy = vi.fn();
@@ -56,11 +58,11 @@ describe("useClock", () => {
     result.current.subscribe(tickSpy);
 
     act(() => {
-      result.current.setTargetK(0);
+      result.current.setTargetSmogLevel(0);
     });
-    expect(document.documentElement.style.getPropertyValue("--k")).toBe(
-      "0.000"
-    );
+    expect(
+      document.documentElement.style.getPropertyValue("--smog-level")
+    ).toBe("0.000");
     expect(result.current.reducedMotion).toBe(true);
   });
 });

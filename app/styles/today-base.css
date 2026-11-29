@@ -96,7 +96,7 @@ section {
   position: relative;
 }
 
-.chart.in .bar {
+.chart--animated .bar {
   transform: scaleY(1);
 }
 
@@ -140,7 +140,7 @@ section {
   vertical-align: -1px;
 }
 
-details.tbl {
+details.data-table {
   margin-top: 14px;
   position: relative;
   z-index: 1;

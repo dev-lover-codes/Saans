@@ -23,7 +23,7 @@ const FogCanvas = dynamic(
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--k)*.5)), transparent 70%)",
+            "radial-gradient(120% 60% at 50% 100%, rgba(217,165,102,calc(.3 + var(--smog-level)*.5)), transparent 70%)",
         }}
       />
     ),
@@ -35,11 +35,14 @@ interface SaansAppProps {
   readonly footerSlot: ReactNode;
 }
 
-/** Pure layout shell composing the Smog Sky sections from useSaansState. */
+/**
+ * Root interactive Saans client shell coordinating the single clock,
+ * air forecast state, AI explanation panel, sticky scroll story, and sections.
+ */
 export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
   const {
-    targetK,
-    setTargetK,
+    targetSmogLevel,
+    setTargetSmogLevel,
     reducedMotion,
     subscribe,
     cityInput,
@@ -67,7 +70,11 @@ export function SaansApp({ benefitsSlot, footerSlot }: SaansAppProps) {
 
       <main id="main">
         <Hero
-          sky={{ targetK, onSkyChange: setTargetK, reducedMotion }}
+          sky={{
+            smogLevel: targetSmogLevel,
+            onSmogLevelChange: setTargetSmogLevel,
+            reducedMotion,
+          }}
           form={{
             cityInput,
             onCityChange: setCityInput,

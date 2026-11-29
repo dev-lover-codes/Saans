@@ -10,18 +10,21 @@ export function StatRow({ nowPm, avgPm, source, place }: StatRowProps) {
   return (
     <div className="statrow">
       <div className="stat">
-        <b id="sNow">{Math.round(nowPm)}</b>
+        <b>{Math.round(nowPm)}</b>
         <span>PM2.5 now (µg/m³)</span>
       </div>
       <div className="stat">
-        <b id="sAvg">{Math.round(avgPm)}</b>
+        <b>{Math.round(avgPm)}</b>
         <span>24h average</span>
       </div>
       <div className="stat">
-        <b id="sSrc" style={{ fontSize: "20px", paddingTop: "12px" }}>
+        <b
+          data-testid="status-source"
+          style={{ fontSize: "20px", paddingTop: "12px" }}
+        >
           {source}
         </b>
-        <span id="sPlace">{place}</span>
+        <span data-testid="status-place">{place}</span>
       </div>
     </div>
   );

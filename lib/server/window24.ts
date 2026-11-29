@@ -28,15 +28,17 @@ function toLocalHourIso(nowMs: number, utcOffsetSeconds: number): string {
 function extractHourFromIso(iso: string): number {
   const match = /T(\d{2}):/.exec(iso);
   if (match && match[1]) {
-    const h = Number.parseInt(match[1], 10);
-    if (Number.isInteger(h) && h >= 0 && h <= 23) return h;
+    const parsedHour = Number.parseInt(match[1], 10);
+    if (Number.isInteger(parsedHour) && parsedHour >= 0 && parsedHour <= 23) {
+      return parsedHour;
+    }
   }
   const parsed = new Date(iso);
   return Number.isNaN(parsed.getTime()) ? 0 : parsed.getHours();
 }
 
 function fillSmallGaps(slice: readonly (number | null)[]): number[] {
-  const nullCount = slice.filter((v) => v === null).length;
+  const nullCount = slice.filter((val) => val === null).length;
   if (nullCount > 3) {
     throw new DataGapError(
       "TOO_MANY_GAPS",
@@ -44,12 +46,12 @@ function fillSmallGaps(slice: readonly (number | null)[]): number[] {
     );
   }
 
-  return slice.map((val, i) => {
+  return slice.map((val, idx) => {
     if (val !== null) return val;
 
     let prev: number | null = null;
-    for (let p = i - 1; p >= 0; p--) {
-      const candidate = slice[p];
+    for (let prevIdx = idx - 1; prevIdx >= 0; prevIdx--) {
+      const candidate = slice[prevIdx];
       if (candidate !== null && candidate !== undefined) {
         prev = candidate;
         break;
@@ -57,8 +59,8 @@ function fillSmallGaps(slice: readonly (number | null)[]): number[] {
     }
 
     let next: number | null = null;
-    for (let n = i + 1; n < slice.length; n++) {
-      const candidate = slice[n];
+    for (let nextIdx = idx + 1; nextIdx < slice.length; nextIdx++) {
+      const candidate = slice[nextIdx];
       if (candidate !== null && candidate !== undefined) {
         next = candidate;
         break;

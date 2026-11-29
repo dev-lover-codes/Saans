@@ -15,7 +15,7 @@ interface CityLayerProps {
 export function CityLayer({ priority = false }: CityLayerProps) {
   return (
     <div className="city" aria-hidden="true">
-      <div className="cw">
+      <div className="city-layer__wrap">
         <Image
           src="/images/city.webp"
           alt=""

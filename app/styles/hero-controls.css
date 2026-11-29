@@ -48,7 +48,7 @@
   color: rgba(246, 239, 228, 0.78);
 }
 
-.btn {
+.button {
   background: var(--rust-soft);
   color: #1a0e05;
   border: 0;
@@ -64,12 +64,12 @@
     background 0.15s;
 }
 
-.btn:hover {
+.button:hover {
   background: #e08040;
   transform: translateY(-1px);
 }
 
-.btn:disabled {
+.button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
@@ -100,8 +100,8 @@
     rgba(255, 200, 130, 0) 72%
   );
   filter: blur(1px);
-  opacity: calc(0.35 + var(--sk, 0) * 0.65);
-  transform: translateY(calc((1 - var(--sk, 0)) * 50px));
+  opacity: calc(0.35 + var(--story-clear-level, 0) * 0.65);
+  transform: translateY(calc((1 - var(--story-clear-level, 0)) * 50px));
   pointer-events: none;
 }
 
@@ -123,18 +123,18 @@
       rgba(150, 105, 60, 0.5),
       transparent 70%
     );
-  opacity: calc(1 - var(--sk, 0));
+  opacity: calc(1 - var(--story-clear-level, 0));
   filter: blur(14px);
   animation: drift 22s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
-.haze.b {
+.haze--high {
   bottom: 30%;
   height: 28%;
   animation-duration: 30s;
   animation-direction: alternate-reverse;
-  opacity: calc((1 - var(--sk, 0)) * 0.7);
+  opacity: calc((1 - var(--story-clear-level, 0)) * 0.7);
 }
 
 @keyframes drift {
@@ -153,7 +153,7 @@
   left: 0;
   width: 100%;
   height: 12%;
-  opacity: calc(var(--sk, 0));
+  opacity: calc(var(--story-clear-level, 0));
   pointer-events: none;
 }
 

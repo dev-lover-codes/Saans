@@ -25,7 +25,6 @@ export function CityForm({
   return (
     <form
       className="cityform"
-      id="cityForm"
       autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
@@ -59,15 +58,15 @@ export function CityForm({
             }
           }}
         >
-          {Object.values(HOUSEHOLDS).map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.label}
+          {Object.values(HOUSEHOLDS).map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
             </option>
           ))}
         </select>
       </div>
 
-      <button className="btn" id="goBtn" type="submit" disabled={loading}>
+      <button className="button" type="submit" disabled={loading}>
         {loading ? "Checking…" : "Build my budget"}
       </button>
     </form>

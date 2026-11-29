@@ -9,7 +9,7 @@ import { renderSaans } from "@/test/render";
 
 describe("TodaySection components", () => {
   it("TodayCard renders 24 table rows, highlights windowLength bars, and shows ground station", () => {
-    const { container, rerender } = renderSaans(
+    const { rerender } = renderSaans(
       <TodayCard
         pm24={SAMPLE_PM24}
         startHour={0}
@@ -19,12 +19,12 @@ describe("TodaySection components", () => {
         groundStation={{ value: 135, distanceKm: 2.1, name: "ITO" }}
       />
     );
-    const bars = container.querySelectorAll("#chart .bar");
+    const chart = screen.getByTestId("pm-chart");
     const table = screen.getByRole("table", { hidden: true });
     const rows = within(table).getAllByRole("row", { hidden: true });
-    expect(bars).toHaveLength(24);
+    expect(chart.querySelectorAll("[title]")).toHaveLength(24);
     expect(rows).toHaveLength(25);
-    expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(2);
+    expect(chart.querySelectorAll('[data-best="true"]')).toHaveLength(2);
     expect(screen.getByText(/Nearest sensor \(ITO/i)).toBeInTheDocument();
 
     rerender(
@@ -36,7 +36,7 @@ describe("TodaySection components", () => {
         windowLength={3}
       />
     );
-    expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(3);
+    expect(chart.querySelectorAll('[data-best="true"]')).toHaveLength(3);
 
     rerender(
       <TodayCard
@@ -47,7 +47,7 @@ describe("TodaySection components", () => {
         windowLength={99}
       />
     );
-    expect(container.querySelectorAll("#chart .bar.best")).toHaveLength(24);
+    expect(chart.querySelectorAll('[data-best="true"]')).toHaveLength(24);
   });
 
   it("WindowOracle updates window duration on select change", async () => {

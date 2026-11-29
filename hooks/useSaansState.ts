@@ -8,7 +8,7 @@ import { useReveal } from "@/hooks/useReveal";
 import { computeSwaps } from "@/lib/model/swaps";
 import type { SwapResult } from "@/lib/schemas/domain";
 
-const INITIAL_SKY_SMOG = 1;
+const INITIAL_SMOG_LEVEL = 1;
 const DEFAULT_WINDOW_HOURS = 2;
 
 /** Unified top-level state object consumed by `SaansApp`. */
@@ -21,9 +21,9 @@ export interface UseSaansStateResult
 
 /** Combines clock, air forecast, explanation state, and scroll reveals for SaansApp. */
 export function useSaansState(): UseSaansStateResult {
-  const { targetK, setTargetK, reducedMotion, subscribe } =
-    useClock(INITIAL_SKY_SMOG);
-  const airData = useAirData(setTargetK);
+  const { targetSmogLevel, setTargetSmogLevel, reducedMotion, subscribe } =
+    useClock(INITIAL_SMOG_LEVEL);
+  const airData = useAirData(setTargetSmogLevel);
   const { explainState, requestExplanation } = useExplain();
   const [windowLength, setWindowLength] =
     useState<number>(DEFAULT_WINDOW_HOURS);
@@ -38,8 +38,8 @@ export function useSaansState(): UseSaansStateResult {
   useReveal(reducedMotion);
 
   return {
-    targetK,
-    setTargetK,
+    targetSmogLevel,
+    setTargetSmogLevel,
     reducedMotion,
     subscribe,
     ...airData,

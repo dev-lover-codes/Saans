@@ -72,7 +72,7 @@ describe("Landing sections", () => {
     const { rerender } = renderSaans(
       <FinalCta subscribe={clock.subscribe} reducedMotion={false} />
     );
-    const motes = document.getElementById("motes") as HTMLCanvasElement;
+    const motes = screen.getByTestId("motes-canvas");
     Object.defineProperty(motes, "clientWidth", {
       value: 200,
       configurable: true,
@@ -84,15 +84,15 @@ describe("Landing sections", () => {
     fireEvent(window, new Event("resize"));
 
     ioCallbacks.forEach((fn) => fn([{ isIntersecting: false, target: motes }]));
-    clock.emit({ elapsedSec: 1, k: 0.5, reducedMotion: false });
+    clock.emit({ elapsedSec: 1, smogLevel: 0.5, reducedMotion: false });
     expect(ctx2d.arc).not.toHaveBeenCalled();
 
     ioCallbacks.forEach((fn) => fn([{ isIntersecting: true, target: motes }]));
-    clock.emit({ elapsedSec: 2, k: 0.5, reducedMotion: false });
+    clock.emit({ elapsedSec: 2, smogLevel: 0.5, reducedMotion: false });
     expect(ctx2d.arc).toHaveBeenCalled();
 
     rerender(<FinalCta subscribe={clock.subscribe} reducedMotion={true} />);
-    clock.emit({ elapsedSec: 3, k: 0.5, reducedMotion: true });
+    clock.emit({ elapsedSec: 3, smogLevel: 0.5, reducedMotion: true });
 
     let nowVal = 0;
     vi.spyOn(performance, "now").mockImplementation(() => nowVal);

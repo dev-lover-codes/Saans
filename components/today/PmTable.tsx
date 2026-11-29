@@ -8,7 +8,7 @@ interface PmTableProps {
 /** Accessible tabular alternative for the 24-hour PM2.5 bar chart. */
 export function PmTable({ pm24, startHour }: PmTableProps) {
   return (
-    <details className="tbl">
+    <details className="data-table">
       <summary>Show the same data as a table</summary>
       <table>
         <caption className="sr-only-offscreen">
@@ -21,14 +21,14 @@ export function PmTable({ pm24, startHour }: PmTableProps) {
             <th scope="col">Level</th>
           </tr>
         </thead>
-        <tbody id="tbody">
-          {pm24.map((v, i) => {
-            const hourStr = formatHourLabel(startHour + i);
+        <tbody>
+          {pm24.map((pmValue, hourIndex) => {
+            const hourStr = formatHourLabel(startHour + hourIndex);
             return (
-              <tr key={i}>
+              <tr key={hourIndex}>
                 <td>{hourStr}</td>
-                <td>{Math.round(v)}</td>
-                <td>{bandFor(v).id}</td>
+                <td>{Math.round(pmValue)}</td>
+                <td>{bandFor(pmValue).id}</td>
               </tr>
             );
           })}

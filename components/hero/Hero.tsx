@@ -11,8 +11,8 @@ const CLEAR_SKY_THRESHOLD = 0.5;
 
 /** Grouped sky shader & motion state props for {@link Hero}. */
 export interface HeroSkyProps {
-  readonly targetK: number;
-  readonly onSkyChange: (k: number) => void;
+  readonly smogLevel: number;
+  readonly onSmogLevelChange: (level: number) => void;
   readonly reducedMotion: boolean;
 }
 
@@ -45,13 +45,13 @@ interface HeroProps {
  */
 export function Hero({ sky, form, status, fogSlot }: HeroProps) {
   return (
-    <section className="hero" id="top" aria-labelledby="h1">
+    <section className="hero" id="top" aria-labelledby="hero-heading">
       {fogSlot}
       <CityLayer priority />
       <div className="blueprint" aria-hidden="true">
-        <i className="v1" />
-        <i className="v2" />
-        <i className="h1" />
+        <i className="blueprint__line--left" />
+        <i className="blueprint__line--right" />
+        <i className="blueprint__line--top" />
       </div>
 
       <div className="wrap hero-body">
@@ -61,15 +61,15 @@ export function Hero({ sky, form, status, fogSlot }: HeroProps) {
             <HeroHeading reducedMotion={sky.reducedMotion} />
 
             <div className="dock fadein2" id="top-form">
-              <p className="cap">
+              <p className="hero-dock__caption">
                 Saans reads your city&apos;s air forecast and turns it into a
                 daily <strong>Breath Budget</strong> — then shows what each
                 small choice really saves.
               </p>
 
               <SkyToggle
-                isClear={sky.targetK < CLEAR_SKY_THRESHOLD}
-                onSkyChange={sky.onSkyChange}
+                isClear={sky.smogLevel < CLEAR_SKY_THRESHOLD}
+                onSmogLevelChange={sky.onSmogLevelChange}
               />
 
               <CityForm
@@ -83,7 +83,6 @@ export function Hero({ sky, form, status, fogSlot }: HeroProps) {
 
               <p
                 className={`status${status.warn ? " warn" : ""}`}
-                id="status"
                 role="status"
                 aria-live="polite"
               >

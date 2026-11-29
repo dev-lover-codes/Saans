@@ -10,7 +10,7 @@ const MS_PER_SECOND = 1000;
 /** Frame snapshot delivered to shared clock subscribers. */
 export interface ClockTick {
   readonly elapsedSec: number;
-  readonly k: number;
+  readonly smogLevel: number;
   readonly reducedMotion: boolean;
 }
 
@@ -19,27 +19,28 @@ export type ClockSubscriber = (tick: ClockTick) => void;
 
 /** Public controls and subscription handle returned by {@link useClock}. */
 export interface UseClockResult {
-  readonly targetK: number;
-  readonly setTargetK: (k: number) => void;
+  readonly targetSmogLevel: number;
+  readonly setTargetSmogLevel: (level: number) => void;
   readonly reducedMotion: boolean;
   readonly subscribe: (cb: ClockSubscriber) => () => void;
 }
 
 /**
- * Single shared requestAnimationFrame clock driving `--k` easing,
+ * Single shared requestAnimationFrame clock driving `--smog-level` easing,
  * the WebGL2 fog canvas, and the CTA motes canvas.
  */
-export function useClock(initialTarget = 1): UseClockResult {
-  const [targetK, setTargetK] = useState<number>(initialTarget);
+export function useClock(initialSmogLevel = 1): UseClockResult {
+  const [targetSmogLevel, setTargetSmogLevel] =
+    useState<number>(initialSmogLevel);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
-  const targetRef = useRef<number>(initialTarget);
-  const currentRef = useRef<number>(initialTarget);
+  const targetRef = useRef<number>(initialSmogLevel);
+  const currentSmogRef = useRef<number>(initialSmogLevel);
   const subscribersRef = useRef<Set<ClockSubscriber>>(new Set());
 
   useEffect(() => {
-    targetRef.current = targetK;
-  }, [targetK]);
+    targetRef.current = targetSmogLevel;
+  }, [targetSmogLevel]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,11 +56,14 @@ export function useClock(initialTarget = 1): UseClockResult {
     let rafId = 0;
 
     if (reducedMotion) {
-      currentRef.current = targetRef.current;
-      root.style.setProperty("--k", currentRef.current.toFixed(CSS_DECIMALS));
+      currentSmogRef.current = targetRef.current;
+      root.style.setProperty(
+        "--smog-level",
+        currentSmogRef.current.toFixed(CSS_DECIMALS)
+      );
       const snapTick: ClockTick = {
         elapsedSec: REDUCED_MOTION_ELAPSED_SEC,
-        k: currentRef.current,
+        smogLevel: currentSmogRef.current,
         reducedMotion: true,
       };
       subscribersRef.current.forEach((cb) => cb(snapTick));
@@ -69,14 +73,15 @@ export function useClock(initialTarget = 1): UseClockResult {
     const frame = (now: number) => {
       const target = targetRef.current;
       const next =
-        currentRef.current + (target - currentRef.current) * CLOCK_EASING;
-      currentRef.current = next;
-      root.style.setProperty("--k", next.toFixed(CSS_DECIMALS));
+        currentSmogRef.current +
+        (target - currentSmogRef.current) * CLOCK_EASING;
+      currentSmogRef.current = next;
+      root.style.setProperty("--smog-level", next.toFixed(CSS_DECIMALS));
 
       if (!document.hidden) {
         const tick: ClockTick = {
           elapsedSec: (now - t0) / MS_PER_SECOND,
-          k: next,
+          smogLevel: next,
           reducedMotion: false,
         };
         subscribersRef.current.forEach((cb) => cb(tick));
@@ -87,7 +92,7 @@ export function useClock(initialTarget = 1): UseClockResult {
 
     rafId = window.requestAnimationFrame(frame);
     return () => window.cancelAnimationFrame(rafId);
-  }, [reducedMotion, targetK]);
+  }, [reducedMotion, targetSmogLevel]);
 
   const subscribe = (cb: ClockSubscriber): (() => void) => {
     subscribersRef.current.add(cb);
@@ -97,8 +102,8 @@ export function useClock(initialTarget = 1): UseClockResult {
   };
 
   return {
-    targetK,
-    setTargetK,
+    targetSmogLevel,
+    setTargetSmogLevel,
     reducedMotion,
     subscribe,
   };

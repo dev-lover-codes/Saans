@@ -29,7 +29,7 @@
   z-index: 2;
 }
 
-.btn.big {
+.button--large {
   padding: 16px 30px;
   font-size: 17px;
   text-decoration: none;
@@ -81,7 +81,7 @@ footer a {
 }
 
 /* REVEAL */
-.rv {
+.reveal {
   opacity: 0;
   transform: translateY(28px);
   transition:
@@ -89,7 +89,7 @@ footer a {
     transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.rv.in {
+.reveal--visible {
   opacity: 1;
   transform: none;
 }
@@ -105,25 +105,25 @@ footer a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .rv {
+  .reveal {
     opacity: 1;
     transform: none;
   }
-  .scard {
+  .swap-card {
     opacity: 1;
     transform: none;
   }
   .bar {
     transform: scaleY(1);
   }
-  .hero h1 .ch {
+  .hero h1 .hero-heading__char {
     opacity: 1;
     transform: none;
   }
   .haze {
     animation: none;
   }
-  .city .cw {
+  .city .city-layer__wrap {
     animation: none;
   }
 }
