@@ -2,78 +2,46 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useExplain } from "@/hooks/useExplain";
 import { SAMPLE_PM24 } from "@/lib/model/constants";
+import { jsonResponse, mockFetchSequence } from "@/test/fixtures";
 
 describe("useExplain", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("handles success, 429 rate limit, 500 error, and network failure", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ text: "Plain summary", usedAI: false }), {
-          status: 200,
-        })
-      )
-      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
-      .mockResolvedValueOnce(new Response("{}", { status: 500 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ invalid: true }), { status: 200 })
-      )
-      .mockRejectedValueOnce(new Error("offline"));
+  it("handles success and error states across /api/explain outcomes", async () => {
+    mockFetchSequence([
+      jsonResponse({ text: "Plain summary", usedAI: false }),
+      jsonResponse({}, 429),
+      jsonResponse({}, 500),
+      jsonResponse({ invalid: true }),
+      new Error("offline"),
+    ]);
 
-    vi.stubGlobal("fetch", fetchMock);
     const { result } = renderHook(() => useExplain());
+    const params = {
+      place: "Delhi",
+      household: "default" as const,
+      pm24: SAMPLE_PM24,
+      startHour: 0,
+    };
 
-    await act(async () => {
-      await result.current.requestExplanation({
-        place: "Delhi",
-        household: "default",
-        pm24: SAMPLE_PM24,
-        startHour: 0,
-      });
-    });
-    expect(result.current.explainState.text).toBe("Plain summary");
+    const cases: ReadonlyArray<{ field: "text" | "error"; expected: string }> =
+      [
+        { field: "text", expected: "Plain summary" },
+        { field: "error", expected: "Too many" },
+        { field: "error", expected: "Could not build" },
+        { field: "error", expected: "unexpected summary" },
+        { field: "error", expected: "Could not reach" },
+      ];
 
-    await act(async () => {
-      await result.current.requestExplanation({
-        place: "Delhi",
-        household: "default",
-        pm24: SAMPLE_PM24,
-        startHour: 0,
+    for (const testCase of cases) {
+      await act(async () => {
+        await result.current.requestExplanation(params);
       });
-    });
-    expect(result.current.explainState.error).toContain("Too many");
-
-    await act(async () => {
-      await result.current.requestExplanation({
-        place: "Delhi",
-        household: "default",
-        pm24: SAMPLE_PM24,
-        startHour: 0,
-      });
-    });
-    expect(result.current.explainState.error).toContain("Could not build");
-
-    await act(async () => {
-      await result.current.requestExplanation({
-        place: "Delhi",
-        household: "default",
-        pm24: SAMPLE_PM24,
-        startHour: 0,
-      });
-    });
-    expect(result.current.explainState.error).toContain("unexpected summary");
-
-    await act(async () => {
-      await result.current.requestExplanation({
-        place: "Delhi",
-        household: "default",
-        pm24: SAMPLE_PM24,
-        startHour: 0,
-      });
-    });
-    expect(result.current.explainState.error).toContain("Could not reach");
+      expect(result.current.explainState[testCase.field]).toContain(
+        testCase.expected
+      );
+    }
   });
 });
